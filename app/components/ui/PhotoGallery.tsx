@@ -3,18 +3,32 @@
 import type { Photo } from "@/app/types";
 import { ArrowDown, ArrowUp, Grid3X3, List } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import PhotoCarousel from "./PhotoCarrousel";
 
 type SortBy = "date" | "size";
 type ViewMode = "grid" | "list";
 
 interface PhotoGalleryProps {
   photos: Photo[];
+  areOwnedByUser?: boolean;
 }
 
-export default function PhotoGallery({ photos }: PhotoGalleryProps) {
+export default function PhotoGallery({
+  photos,
+  areOwnedByUser = false,
+}: PhotoGalleryProps) {
   const [sortBy, setSortBy] = useState<SortBy>("date");
   const [ascending, setAscending] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  const openPhoto = (index: number) => {
+    setSelectedIndex(index);
+  };
+
+  const closePhoto = () => {
+    setSelectedIndex(null);
+  };
 
   const sortedPhotos = useMemo(() => {
     return [...photos].sort((a, b) => {
@@ -122,17 +136,22 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
       {/* Grid */}
       {viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {sortedPhotos.map((photo) => (
-            <div
+          {sortedPhotos.map((photo, index) => (
+            <button
+              type="button"
               key={photo.id}
-              className="group relative aspect-square overflow-hidden rounded-xl bg-base-200"
+              onClick={() => openPhoto(index)}
+              className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-xl bg-base-200"
+              aria-label={`Open photo ${index + 1}`}
             >
               <img
                 src={photo.location}
                 alt={`Photo ${photo.id}`}
-                className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
-            </div>
+
+              <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20" />
+            </button>
           ))}
         </div>
       ) : (
@@ -144,32 +163,41 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
                 <th>Date added</th>
                 <th>Size</th>
                 <th>Format</th>
-                <th>Owner</th>
+                {!areOwnedByUser && <th>Owner</th>}
               </tr>
             </thead>
 
             <tbody>
-              {sortedPhotos.map((photo) => (
+              {sortedPhotos.map((photo, index) => (
                 <tr key={photo.id}>
                   <td>
-                    <img
-                      src={photo.location}
-                      alt={`Photo ${photo.id}`}
-                      className="h-14 w-14 rounded-lg object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => openPhoto(index)}
+                      className="cursor-zoom-in"
+                      aria-label={`Open photo ${index + 1}`}
+                    >
+                      <img
+                        src={photo.location}
+                        alt={`Photo ${photo.id}`}
+                        className="h-14 w-14 rounded-lg object-cover transition-transform hover:scale-105"
+                      />
+                    </button>
                   </td>
                   <td>{new Date(photo.added_at).toLocaleDateString()}</td>
                   <td>{formatSize(photo.size)}</td>
                   <td>{photo.format?.toUpperCase() ?? "Unknown"}</td>
-                  <td>
-                    {photo.owner === 2 ? (
-                      "You"
-                    ) : (
-                      <div className="badge badge-dash badge-secondary">
-                        {usernames[photo.owner] ?? `User #${photo.owner}`}
-                      </div>
-                    )}
-                  </td>
+                  {!areOwnedByUser && (
+                    <td>
+                      {photo.owner === 2 ? (
+                        "You"
+                      ) : (
+                        <div className="badge badge-dash badge-secondary">
+                          {usernames[photo.owner] ?? `User #${photo.owner}`}
+                        </div>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -182,6 +210,12 @@ export default function PhotoGallery({ photos }: PhotoGalleryProps) {
           No photos in this album yet.
         </div>
       )}
+      <PhotoCarousel
+        photos={sortedPhotos}
+        selectedIndex={selectedIndex}
+        onSelect={setSelectedIndex}
+        onClose={closePhoto}
+      />
     </section>
   );
 }

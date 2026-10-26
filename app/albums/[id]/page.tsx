@@ -69,7 +69,10 @@ export default async function AlbumDetailsPage({
 
       <div className="divider" />
 
-      <PhotoGallery photos={album.photos} />
+      <PhotoGallery
+        photos={album.photos}
+        areOwnedByUser={album.visibility !== "shared"}
+      />
     </main>
   );
 }
