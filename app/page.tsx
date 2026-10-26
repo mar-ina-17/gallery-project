@@ -1,9 +1,9 @@
-import Login from "./components/Login";
+import Authorization from "./components/Authorization";
 
 export default function Home() {
   return (
     <div>
-      <Login />
+      <Authorization />
     </div>
   );
 }
