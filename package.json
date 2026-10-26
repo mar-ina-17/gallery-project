@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db": "json-server data/db.json --port 3001"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.3",
