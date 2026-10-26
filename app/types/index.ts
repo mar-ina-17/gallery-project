@@ -21,6 +21,7 @@ export type Photo = {
   size: number;
   format?: string;
   location: string;
+  owner: number;
 };
 
 export type Album = {

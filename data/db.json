@@ -35,6 +35,7 @@
       "photos": [
         {
           "id": 1,
+          "owner": 2,
           "visibility": "public",
           "added_at": "2026-07-15T10:35:00Z",
           "size": 2097152,
@@ -43,6 +44,7 @@
         },
         {
           "id": 2,
+          "owner": 2,
           "visibility": "public",
           "added_at": "2026-07-15T11:00:00Z",
           "size": 2097152,
@@ -63,6 +65,7 @@
       "photos": [
         {
           "id": 3,
+          "owner": 2,
           "visibility": "private",
           "added_at": "2026-08-10T14:05:00Z",
           "size": 1572864,
@@ -71,6 +74,7 @@
         },
         {
           "id": 4,
+          "owner": 2,
           "visibility": "private",
           "added_at": "2026-08-10T14:10:00Z",
           "size": 1572864,
@@ -91,6 +95,7 @@
       "photos": [
         {
           "id": 5,
+          "owner": 1,
           "visibility": "shared",
           "added_at": "2026-09-01T09:15:00Z",
           "size": 3145728,
@@ -99,6 +104,7 @@
         },
         {
           "id": 6,
+          "owner": 3,
           "visibility": "shared",
           "added_at": "2026-09-02T12:00:00Z",
           "size": 2097152,
@@ -119,6 +125,7 @@
       "photos": [
         {
           "id": 7,
+          "owner": 3,
           "visibility": "public",
           "added_at": "2026-10-05T08:35:00Z",
           "size": 4194304,
@@ -127,6 +134,7 @@
         },
         {
           "id": 8,
+          "owner": 3,
           "visibility": "public",
           "added_at": "2026-10-05T09:00:00Z",
           "size": 2097152,
@@ -147,6 +155,7 @@
       "photos": [
         {
           "id": 9,
+          "owner": 2,
           "visibility": "shared",
           "added_at": "2026-10-20T16:10:00Z",
           "size": 1572864,
@@ -155,6 +164,7 @@
         },
         {
           "id": 10,
+          "owner": 3,
           "visibility": "shared",
           "added_at": "2026-10-20T17:00:00Z",
           "size": 1048576,
