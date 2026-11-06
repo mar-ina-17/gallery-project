@@ -12,7 +12,6 @@ type ConfirmDialogProps = {
   tone?: "primary" | "error";
   busy: boolean;
   disabled?: boolean;
-  error?: string | null;
   toast?: ReactNode;
   onConfirm: () => void;
   onClose: () => void;
@@ -21,7 +20,7 @@ type ConfirmDialogProps = {
 
 export default function ConfirmDialog({
   open, title, description, confirmLabel, icon, tone = "primary", busy,
-  disabled = false, error, toast, onConfirm, onClose, children,
+  disabled = false, toast, onConfirm, onClose, children,
 }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -56,7 +55,6 @@ export default function ConfirmDialog({
         <h2 id={titleId} className="mt-5 text-xl font-semibold">{title}</h2>
         <p className="mt-2 text-sm leading-6 text-base-content/70">{description}</p>
         {children && <div className="mt-5">{children}</div>}
-        {error && <p role="alert" className="alert alert-error mt-5 text-sm">{error}</p>}
         <div className="modal-action mt-7">
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
           <button type="button" className={`btn ${tone === "error" ? "btn-error" : "btn-primary"}`} onClick={onConfirm} disabled={busy || disabled}>

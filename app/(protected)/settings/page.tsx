@@ -18,8 +18,6 @@ export default function SettingsPage() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [activeDialog, setActiveDialog] = useState<"password" | "delete" | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
@@ -80,14 +78,12 @@ export default function SettingsPage() {
     event.preventDefault();
     if (busy) return;
     setToast(null);
-    setPasswordError(null);
     setActiveDialog("password");
   };
 
   const confirmPassword = async () => {
     if (busy) return;
     setBusy(true);
-    setPasswordError(null);
     try {
       const response = await fetch("/api/users/me/password", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
@@ -98,7 +94,6 @@ export default function SettingsPage() {
       window.location.replace("/");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Could not update password";
-      setPasswordError(message);
       notify("error", message);
     } finally { setBusy(false); }
   };
@@ -108,14 +103,12 @@ export default function SettingsPage() {
     setToast(null);
     setDeletePassword("");
     setDeleteConfirmation("");
-    setDeleteError(null);
     setActiveDialog("delete");
   };
 
   const confirmDelete = async () => {
     if (busy || !deletePassword || deleteConfirmation !== "DELETE") return;
     setBusy(true);
-    setDeleteError(null);
     try {
       const response = await fetch("/api/users/me", {
         method: "DELETE", headers: { "Content-Type": "application/json" },
@@ -126,7 +119,6 @@ export default function SettingsPage() {
       window.location.replace("/");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Could not delete account";
-      setDeleteError(message);
       notify("error", message);
     } finally { setBusy(false); }
   };
@@ -140,9 +132,20 @@ export default function SettingsPage() {
 
   const toastView = toast && (
     <div className="fixed right-4 top-4 z-[200] w-[min(24rem,calc(100vw-2rem))]">
-      <div role={toast.kind === "error" ? "alert" : "status"} className={`alert border shadow-xl ${toast.kind === "error" ? "alert-error" : "alert-success"}`}>
+      <div
+        role={toast.kind === "error" ? "alert" : "status"}
+        className={`relative flex min-h-14 items-center rounded-xl border-2 px-4 py-3 pr-12 text-sm font-semibold leading-5 shadow-xl ${toast.kind === "error" ? "border-error text-error" : "border-success text-success"}`}
+        style={{ backgroundColor: `color-mix(in srgb, var(--color-${toast.kind === "error" ? "error" : "success"}) 12%, white)` }}
+      >
         <span>{toast.text}</span>
-        <button type="button" className="btn btn-ghost btn-xs btn-circle" aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button>
+        <button
+          type="button"
+          className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-full opacity-75 transition hover:bg-base-content/10 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          aria-label="Dismiss notification"
+          onClick={() => setToast(null)}
+        >
+          <X size={16} />
+        </button>
       </div>
     </div>
   );
@@ -180,19 +183,17 @@ export default function SettingsPage() {
         <p className="text-sm text-base-content/60">Changing your password signs you out of every session.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <fieldset className="fieldset"><legend className="fieldset-legend">Current password</legend>
-            <input type="password" className="input w-full" autoComplete="current-password" value={currentPassword} onChange={(event) => { setCurrentPassword(event.target.value); setPasswordError(null); }} required />
+            <input type="password" className="input w-full" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
           </fieldset>
           <fieldset className="fieldset"><legend className="fieldset-legend">New password</legend>
-            <input type="password" className="input w-full" autoComplete="new-password" value={newPassword} onChange={(event) => { setNewPassword(event.target.value); setPasswordError(null); }} minLength={8} required />
+            <input type="password" className="input w-full" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required />
           </fieldset>
         </div>
-        {passwordError && activeDialog !== "password" && <p role="alert" className="text-sm text-error">{passwordError}</p>}
         <div className="card-actions justify-end"><button type="submit" className="btn btn-primary" disabled={busy || !user}>Change password</button></div>
       </div></form>
       <section className="card mt-10 border border-error/40 bg-base-100"><div className="card-body">
         <h2 className="card-title text-error"><Trash2 size={21} />Danger zone</h2>
         <p className="text-sm text-base-content/60">Permanently delete your account and gallery data. This cannot be undone.</p>
-        {deleteError && activeDialog !== "delete" && <p role="alert" className="text-sm text-error">{deleteError}</p>}
         <div className="card-actions justify-end"><button type="button" className="btn btn-error btn-outline" onClick={handleDelete} disabled={busy || !user}>Delete account</button></div>
       </div></section>
       <ConfirmDialog
@@ -202,7 +203,6 @@ export default function SettingsPage() {
         confirmLabel="Change password"
         icon={<Shield size={24} />}
         busy={busy}
-        error={passwordError}
         toast={activeDialog === "password" ? toastView : null}
         onConfirm={confirmPassword}
         onClose={closeDialog}
@@ -216,7 +216,6 @@ export default function SettingsPage() {
         tone="error"
         busy={busy}
         disabled={!deletePassword || deleteConfirmation !== "DELETE"}
-        error={deleteError}
         toast={activeDialog === "delete" ? toastView : null}
         onConfirm={confirmDelete}
         onClose={closeDialog}
@@ -224,7 +223,7 @@ export default function SettingsPage() {
         <div className="space-y-4">
           <fieldset className="fieldset">
             <legend className="fieldset-legend">Current password</legend>
-            <input type="password" className="input w-full" autoComplete="current-password" value={deletePassword} onChange={(event) => { setDeletePassword(event.target.value); setDeleteError(null); }} autoFocus />
+            <input type="password" className="input w-full" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} autoFocus />
           </fieldset>
           <fieldset className="fieldset">
             <legend className="fieldset-legend">Type DELETE to confirm</legend>
