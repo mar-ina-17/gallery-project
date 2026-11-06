@@ -21,6 +21,13 @@
       "password": "$2b$12$OlQZbWko3fiD9hFWnjc2W.m0eCniGC8BXWkgKTPkruFYBlUke0AEa",
       "role": "user",
       "avatar": null
+    },
+    {
+      "username": "goofy_moose1",
+      "password": "$2b$12$h1mhRFzTkhxBYk0/.CQyLOBh8wW5X9phHnc/AIbKYDTe2yVJn7D1O",
+      "role": "user",
+      "avatar": "/uploads/avatars/f3b8da8e-10ae-4869-a849-f011fcf3e1c7.jpg",
+      "id": "lNxOeesuHJc"
     }
   ],
   "album": [
@@ -187,6 +194,29 @@
           "location": "https://picsum.photos/id/55/1200/800"
         }
       ]
+    },
+    {
+      "collection_id": "My first album",
+      "description": "Memories of my cool summer 2026",
+      "visibility": "shared",
+      "collaborators": [
+        "2"
+      ],
+      "created_at": "2026-11-06T13:23:11.627Z",
+      "owner": "lNxOeesuHJc",
+      "size": 804254,
+      "photos": [
+        {
+          "id": "46acb545-50db-4b86-bcf4-0b1a20b6399e",
+          "owner": "lNxOeesuHJc",
+          "visibility": "shared",
+          "added_at": "2026-11-06T13:23:19.550Z",
+          "size": 804254,
+          "format": "png",
+          "location": "/uploads/photos/2d4c0272-7258-419d-a63c-e6d77ae7c89a.png"
+        }
+      ],
+      "id": "YvTALUqi3I0"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

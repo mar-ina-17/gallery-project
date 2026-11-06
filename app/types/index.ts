@@ -44,3 +44,14 @@ export type Album = {
   size: number;
   photos: Photo[];
 };
+
+export type AlbumPhoto = Photo & { album_id: number | string };
+
+export type VisibilityFilter = "all" | "public" | "private" | "shared";
+export type CollaboratorOption = Pick<ActiveUser, "id" | "username" | "avatar">;
+
+export type PendingPhoto = {
+  id: string;
+  file: File;
+  preview: string;
+};
