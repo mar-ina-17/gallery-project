@@ -1,8 +1,17 @@
 export type User = {
-  id: number;
+  id: number | string;
   username: string;
   password: string;
   role: string;
+  avatar?: string | null;
+  sessionVersion?: string;
+};
+
+export type ActiveUser = {
+  id: string | number;
+  username: string;
+  avatar?: string | null;
+  role?: string;
 };
 
 export type RegisterForm = {

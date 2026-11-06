@@ -1,8 +1,9 @@
 import { User } from "../types";
+import { DB_URL } from "../lib/db";
 
 export const getUserNameById = async (id: number) => {
   const response = await fetch(
-    `http://localhost:3001/users/${encodeURIComponent(id)}`,
+    `${DB_URL}/users/${encodeURIComponent(id)}`,
     { cache: "no-store" },
   );
   const user: User = await response.json();

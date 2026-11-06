@@ -1,12 +1,32 @@
 "use client";
 
-import { ChangeEvent, SubmitEvent, SyntheticEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ChangeEvent,
+  SubmitEvent,
+  SyntheticEvent,
+  useEffect,
+  useState,
+} from "react";
 import PasswordInput from "./ui/PasswordInput";
 
 export default function Authorization() {
   const [isRegister, setIsRegister] = useState<boolean>(false);
   const [noMatchPasswords, setNoMatchPasswords] = useState<boolean>(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetch("/api/session", { cache: "no-store" })
+      .then((response) => {
+        if (response.ok) router.replace("/albums");
+        else setIsCheckingSession(false);
+      })
+      .catch(() => setIsCheckingSession(false));
+  }, [router]);
 
   const handleRegisterSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -15,21 +35,51 @@ export default function Authorization() {
 
     if (!form.reportValidity()) return;
 
-    const response = await fetch("/api/register", {
-      method: "POST",
-      body: new FormData(form),
-    });
-
-    const result = await response.json();
-
-    console.log(result);
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/register", { method: "POST", body: new FormData(form) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Registration failed");
+      setIsRegister(false);
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Registration failed");
+    } finally { setIsLoading(false); }
   };
 
-  const handleLoginSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  const handleLoginSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formDataValues = new FormData(event.currentTarget);
 
-    console.log(Object.fromEntries(formDataValues.entries()));
+    const form = event.currentTarget;
+
+    if (!form.reportValidity() || isLoading) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        body: new FormData(form),
+      });
+
+      const result = await response.json();
+
+      // Handle unsuccessful login
+      if (!response.ok) {
+        setError(result.error ?? "Invalid username or password");
+        return;
+      }
+
+      // Handle successful login
+      setIsCheckingSession(true);
+      router.replace("/albums");
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -61,6 +111,13 @@ export default function Authorization() {
     setNoMatchPasswords(!passwordsMatch && confirmInput.value.length > 0);
   };
 
+  if (isCheckingSession) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </main>
+    );
+  }
   return (
     <main className="flex min-h-screen items-center justify-center">
       {isRegister ? (
@@ -115,9 +172,10 @@ export default function Authorization() {
                   </div>
                 </div>
               </fieldset>
+              {error && <p role="alert" className="text-red-500">{error}</p>}
               <div className="mt-6">
-                <button className="btn btn-primary btn-block" type="submit">
-                  Register
+                <button className="btn btn-primary btn-block" type="submit" disabled={isLoading}>
+                  {isLoading ? "Registering..." : "Register"}
                 </button>
               </div>
               <span className="mt-1">
@@ -149,9 +207,18 @@ export default function Authorization() {
                 <label className="label">Password</label>
                 <PasswordInput name="password" placeholder="Password" />
               </fieldset>
+              {error && (
+                <p role="alert" className="text-red-500">
+                  {error}
+                </p>
+              )}
               <div className="mt-6">
-                <button className="btn btn-primary btn-block" type="submit">
-                  Login
+                <button
+                  className="btn btn-primary btn-block"
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Logging in..." : "Login"}
                 </button>
               </div>
 
@@ -161,7 +228,7 @@ export default function Authorization() {
                   className="btn-link btn-neutral hover:cursor-pointer hover:text-teal-400"
                   onClick={() => setIsRegister(true)}
                 >
-                  Don't have an account? Register here.
+                  Don&apos;t have an account? Register here.
                 </button>
               </span>
             </div>

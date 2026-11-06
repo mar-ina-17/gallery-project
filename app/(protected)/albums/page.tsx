@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { Album } from "../types";
+import type { Album } from "@/app/types";
+import { useActiveUser } from "@/app/components/SessionContext";
+import { loadAlbums } from "@/app/lib/load-albums";
 
 type VisibilityFilter = "all" | "public" | "private" | "shared";
 
@@ -66,47 +68,32 @@ export default function Albums() {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<VisibilityFilter>("all");
 
-  // Replace this with the user ID from your authentication system.
-  const currentUserId = 2;
+  const currentUserId = useActiveUser().id;
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    const getAlbums = async () => {
-      try {
-        const response = await fetch("/api/albums", {
-          signal: controller.signal,
-        });
-
-        if (!response.ok) throw new Error("Failed to load albums");
-
-        const data: Album[] = await response.json();
-
-        setAlbums(data);
-      } catch (err) {
-        if (controller.signal.aborted) return;
-
-        setError(err instanceof Error ? err.message : "Something went wrong");
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-
-    getAlbums();
-
-    return () => controller.abort();
+    let active = true;
+    loadAlbums()
+      .then((data) => {
+        if (active) setAlbums(data);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Something went wrong");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
-  // Temporary client-side filtering until authentication is added.
   const myAlbums = useMemo(
     () =>
       albums.filter(
         (album) =>
-          Number(album.owner) === currentUserId ||
+          String(album.owner) === String(currentUserId) ||
           (album.visibility === "shared" &&
-            album.collaborators.some((id) => Number(id) === currentUserId)),
+            Array.isArray(album.collaborators) && album.collaborators.some((id) => String(id) === String(currentUserId))),
       ),
-    [albums],
+    [albums, currentUserId],
   );
 
   const filteredAlbums = useMemo(() => {
@@ -381,7 +368,7 @@ export default function Albums() {
                             </Link>
                           </li>
 
-                          {Number(album.owner) === currentUserId && (
+                          {String(album.owner) === String(currentUserId) && (
                             <li>
                               <button
                                 type="button"

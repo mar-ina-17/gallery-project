@@ -4,6 +4,10 @@ import { notFound } from "next/navigation";
 
 import PhotoGallery from "@/app/components/ui/PhotoGallery";
 import type { Album } from "@/app/types";
+import { getUserByToken } from "@/app/lib/session";
+import { DB_URL } from "@/app/lib/db";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 export default async function AlbumDetailsPage({
   params,
@@ -12,9 +16,11 @@ export default async function AlbumDetailsPage({
 }) {
   // this is the id of the album retrieved
   const { id } = await params;
+  const user = await getUserByToken((await cookies()).get("gallery_session")?.value);
+  if (!user) redirect("/");
 
   const response = await fetch(
-    `http://localhost:3001/album/${encodeURIComponent(id)}`,
+    `${DB_URL}/album/${encodeURIComponent(id)}`,
     { cache: "no-store" },
   );
 
@@ -25,6 +31,10 @@ export default async function AlbumDetailsPage({
   }
 
   const album: Album = await response.json();
+  if (album.visibility !== "public" && String(album.owner) !== String(user.id) &&
+      !(album.visibility === "shared" && Array.isArray(album.collaborators) && album.collaborators.some((collaborator) => String(collaborator) === String(user.id)))) {
+    notFound();
+  }
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-10 md:px-10">
@@ -72,6 +82,7 @@ export default async function AlbumDetailsPage({
       <PhotoGallery
         photos={album.photos}
         areOwnedByUser={album.visibility !== "shared"}
+        currentUserId={user.id}
       />
     </main>
   );

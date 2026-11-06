@@ -11,11 +11,13 @@ type ViewMode = "grid" | "list";
 interface PhotoGalleryProps {
   photos: Photo[];
   areOwnedByUser?: boolean;
+  currentUserId?: number | string;
 }
 
 export default function PhotoGallery({
   photos,
   areOwnedByUser = false,
+  currentUserId,
 }: PhotoGalleryProps) {
   const [sortBy, setSortBy] = useState<SortBy>("date");
   const [ascending, setAscending] = useState(false);
@@ -189,7 +191,7 @@ export default function PhotoGallery({
                   <td>{photo.format?.toUpperCase() ?? "Unknown"}</td>
                   {!areOwnedByUser && (
                     <td>
-                      {photo.owner === 2 ? (
+                      {String(photo.owner) === String(currentUserId) ? (
                         "You"
                       ) : (
                         <div className="badge badge-dash badge-secondary">

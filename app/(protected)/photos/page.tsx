@@ -1,22 +1,20 @@
 "use client";
 
+import PhotoGallery from "@/app/components/ui/PhotoGallery";
+import { Photo } from "@/app/types";
 import { useEffect, useState } from "react";
-import PhotoGallery from "../components/ui/PhotoGallery";
-import type { Photo } from "../types";
+
 
 export default function MyPhotosPage() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Replace with the authenticated user's ID.
-  const currentUserId = 2;
 
   useEffect(() => {
     const controller = new AbortController();
 
     const getPhotos = async () => {
       try {
-        const response = await fetch(`/api/photos?owner=${currentUserId}`, {
+        const response = await fetch("/api/photos", {
           signal: controller.signal,
         });
 
@@ -40,7 +38,7 @@ export default function MyPhotosPage() {
     getPhotos();
 
     return () => controller.abort();
-  }, [currentUserId]);
+  }, []);
 
   if (loading) {
     return <span className="loading loading-spinner loading-lg" />;

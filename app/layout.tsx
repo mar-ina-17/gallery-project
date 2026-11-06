@@ -1,4 +1,3 @@
-import Navbar from "./components/ui/Navbar";
 import "./globals.css";
 
 export default function RootLayout({
@@ -8,10 +7,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-theme="nord">
-      <body className="min-h-screen layout-globals">
-        <Navbar />
-        {children}
-      </body>
+      <body className="min-h-screen layout-globals">{children}</body>
     </html>
   );
 }

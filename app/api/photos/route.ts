@@ -1,24 +1,14 @@
 import type { Album, Photo } from "@/app/types";
+import { getCurrentUser } from "@/app/lib/session";
+import { DB_URL } from "@/app/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
-    const ownerParam = request.nextUrl.searchParams.get("owner");
+    const user = await getCurrentUser(request);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    if (!ownerParam) {
-      return NextResponse.json(
-        { error: "Owner ID is required" },
-        { status: 400 },
-      );
-    }
-
-    const ownerId = Number(ownerParam);
-
-    if (!Number.isSafeInteger(ownerId) || ownerId <= 0) {
-      return NextResponse.json({ error: "Invalid owner ID" }, { status: 400 });
-    }
-
-    const response = await fetch("http://localhost:3001/album", {
+    const response = await fetch(`${DB_URL}/album`, {
       cache: "no-store",
     });
 
@@ -29,7 +19,7 @@ export async function GET(request: NextRequest) {
     const albums: Album[] = await response.json();
 
     const photos: Photo[] = albums.flatMap((album) =>
-      album.photos.filter((photo) => photo.owner === ownerId),
+      album.photos.filter((photo) => String(photo.owner) === String(user.id)),
     );
 
     return NextResponse.json(photos, { status: 200 });

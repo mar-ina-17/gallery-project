@@ -1,8 +1,13 @@
 import type { User } from "@/app/types";
+import { getCurrentUser } from "@/app/lib/session";
+import { DB_URL } from "@/app/lib/db";
 import { NextRequest, NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 
 export async function GET(request: NextRequest) {
   try {
+    const currentUser = await getCurrentUser(request);
+    if (!currentUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const idsParam = request.nextUrl.searchParams.get("ids");
 
     if (!idsParam) {
@@ -18,7 +23,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Invalid user IDs" }, { status: 400 });
     }
 
-    const response = await fetch("http://localhost:3001/users", {
+    const response = await fetch(`${DB_URL}/users`, {
       cache: "no-store",
     });
 
@@ -42,6 +47,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(filteredUsers, { status: 200 });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("GET /api/users error:", error);
 
     return NextResponse.json(

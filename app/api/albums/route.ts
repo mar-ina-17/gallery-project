@@ -1,16 +1,12 @@
 import { Album } from "@/app/types";
+import { getCurrentUser } from "@/app/lib/session";
+import { DB_URL } from "@/app/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
-  const owner = request.nextUrl.searchParams.get("owner");
-
-  const url = new URL("http://localhost:3001/album");
-
-  if (owner) {
-    url.searchParams.set("owner", owner);
-  }
-
-  const response = await fetch(url, {
+  const user = await getCurrentUser(request);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const response = await fetch(`${DB_URL}/album`, {
     cache: "no-store",
   });
 
@@ -21,20 +17,32 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const albums = await response.json();
+  const allAlbums: Album[] = await response.json();
+  const albums = allAlbums.filter((album) =>
+    String(album.owner) === String(user.id) ||
+    (album.visibility === "shared" && Array.isArray(album.collaborators) &&
+      album.collaborators.some((id) => String(id) === String(user.id))),
+  );
 
   return NextResponse.json(albums);
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const user = await getCurrentUser(request);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const body = await request.json();
 
-    if (!body.collection_id || !body.owner) {
+    if (typeof body.collection_id !== "string" || !body.collection_id.trim()) {
       return NextResponse.json(
-        { error: "Collection ID and owner are required" },
+        { error: "Collection ID is required" },
         { status: 400 },
       );
+    }
+    if (!["public", "private", "shared"].includes(body.visibility ?? "private") ||
+        (body.visibility === "shared" && (!Array.isArray(body.collaborators) ||
+          body.collaborators.some((id: unknown) => !Number.isSafeInteger(Number(id)) || Number(id) <= 0)))) {
+      return NextResponse.json({ error: "Invalid visibility or collaborators" }, { status: 400 });
     }
 
     const album = {
@@ -44,12 +52,12 @@ export async function POST(request: Request) {
       collaborators:
         body.visibility === "shared" ? (body.collaborators ?? []) : [],
       created_at: new Date().toISOString(),
-      owner: body.owner,
+      owner: user.id,
       size: 0,
       photos: [],
     };
 
-    const response = await fetch("http://localhost:3001/album", {
+    const response = await fetch(`${DB_URL}/album`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
