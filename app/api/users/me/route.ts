@@ -1,5 +1,7 @@
 import { avatarError, removeAvatar, saveAvatar } from "@/app/lib/avatar";
 import { DB_URL } from "@/app/lib/db";
+import { withAlbumLock } from "@/app/lib/album-lock";
+import { backupPhotoFile, removePhotoFile, restorePhotoFile } from "@/app/lib/photo-files";
 import { getCurrentUser, publicUser, revokeUserSessions } from "@/app/lib/session";
 import type { Album, User } from "@/app/types";
 import bcrypt from "bcryptjs";
@@ -73,21 +75,42 @@ export async function DELETE(request: NextRequest) {
     if (!albumsResponse.ok) throw new Error("Failed to load albums");
     const albums: Album[] = await albumsResponse.json();
     for (const album of albums) {
+      await withAlbumLock(album.id, async () => {
+      const fresh = await fetch(`${DB_URL}/album/${encodeURIComponent(album.id)}`, { cache: "no-store" });
+      if (fresh.status === 404) return;
+      if (!fresh.ok) throw new Error("Failed to load album");
+      const current: Album = await fresh.json();
       let response: Response;
-      if (String(album.owner) === String(user.id)) {
-        response = await fetch(`${DB_URL}/album/${encodeURIComponent(album.id)}`, { method: "DELETE" });
+      let removedLocations: string[];
+      if (String(current.owner) === String(user.id)) {
+        removedLocations = (current.photos ?? []).map((photo) => photo.location);
       } else {
-        const existingPhotos = Array.isArray(album.photos) ? album.photos : [];
-        const existingCollaborators = Array.isArray(album.collaborators) ? album.collaborators : [];
+        const existingPhotos = Array.isArray(current.photos) ? current.photos : [];
+        const existingCollaborators = Array.isArray(current.collaborators) ? current.collaborators : [];
         const photos = existingPhotos.filter((photo) => String(photo.owner) !== String(user.id));
+        removedLocations = existingPhotos.filter((photo) => String(photo.owner) === String(user.id)).map((photo) => photo.location);
         const collaborators = existingCollaborators.filter((id) => String(id) !== String(user.id));
-        if (photos.length === existingPhotos.length && collaborators.length === existingCollaborators.length) continue;
-        response = await fetch(`${DB_URL}/album/${encodeURIComponent(album.id)}`, {
-          method: "PATCH", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ photos, collaborators, size: photos.reduce((total, photo) => total + photo.size, 0) }),
-        });
+        if (photos.length === existingPhotos.length && collaborators.length === existingCollaborators.length) return;
       }
-      if (!response.ok && response.status !== 404) throw new Error("Failed to clean gallery data");
+      const backups = await Promise.all(removedLocations.map(async (location) => ({ location, bytes: await backupPhotoFile(location) })));
+      try {
+        for (const item of backups) await removePhotoFile(item.location);
+        if (String(current.owner) === String(user.id)) {
+          response = await fetch(`${DB_URL}/album/${encodeURIComponent(current.id)}`, { method: "DELETE" });
+        } else {
+          const photos = current.photos.filter((photo) => String(photo.owner) !== String(user.id));
+          const collaborators = current.collaborators.filter((id) => String(id) !== String(user.id));
+          response = await fetch(`${DB_URL}/album/${encodeURIComponent(current.id)}`, {
+            method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ photos, collaborators, size: photos.reduce((total, photo) => total + photo.size, 0) }),
+          });
+        }
+        if (!response.ok && response.status !== 404) throw new Error("Failed to clean gallery data");
+      } catch (error) {
+        await Promise.all(backups.map((item) => restorePhotoFile(item.location, item.bytes)));
+        throw error;
+      }
+      });
     }
     await removeAvatar(user.avatar);
     await revokeUserSessions(user.id);

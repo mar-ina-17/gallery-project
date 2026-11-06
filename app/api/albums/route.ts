@@ -1,4 +1,4 @@
-import { Album } from "@/app/types";
+import { Album, User } from "@/app/types";
 import { getCurrentUser } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
 import { NextRequest, NextResponse } from "next/server";
@@ -31,26 +31,57 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser(request);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const body = await request.json();
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid album details" }, { status: 400 });
+    }
+    const input = body as Record<string, unknown>;
 
-    if (typeof body.collection_id !== "string" || !body.collection_id.trim()) {
+    if (typeof input.collection_id !== "string" || !input.collection_id.trim() || input.collection_id.trim().length > 80) {
       return NextResponse.json(
-        { error: "Collection ID is required" },
+        { error: "Album name must be between 1 and 80 characters" },
         { status: 400 },
       );
     }
-    if (!["public", "private", "shared"].includes(body.visibility ?? "private") ||
-        (body.visibility === "shared" && (!Array.isArray(body.collaborators) ||
-          body.collaborators.some((id: unknown) => !Number.isSafeInteger(Number(id)) || Number(id) <= 0)))) {
+    if (input.description !== undefined && (typeof input.description !== "string" || input.description.length > 500)) {
+      return NextResponse.json({ error: "Description must be 500 characters or fewer" }, { status: 400 });
+    }
+    const visibility = input.visibility ?? "private";
+    if (visibility !== "public" && visibility !== "private" && visibility !== "shared") {
       return NextResponse.json({ error: "Invalid visibility or collaborators" }, { status: 400 });
+    }
+    let collaborators: (number | string)[] = [];
+    if (visibility === "shared") {
+      if (input.collaborators !== undefined) {
+        if (!Array.isArray(input.collaborators) || input.collaborators.some((id) =>
+          !((typeof id === "string" && id.trim().length > 0) ||
+            (typeof id === "number" && Number.isSafeInteger(id) && id > 0)))) {
+          return NextResponse.json({ error: "Invalid collaborators" }, { status: 400 });
+        }
+        collaborators = input.collaborators;
+      }
+      if (input.collaboratorUsernames !== undefined) {
+        if (!Array.isArray(input.collaboratorUsernames) || input.collaboratorUsernames.some((name) => typeof name !== "string" || !name.trim())) {
+          return NextResponse.json({ error: "Invalid collaborator usernames" }, { status: 400 });
+        }
+        const names = [...new Set((input.collaboratorUsernames as string[]).map((name) => name.trim()))];
+        const usersResponse = await fetch(`${DB_URL}/users`, { cache: "no-store" });
+        if (!usersResponse.ok) return NextResponse.json({ error: "Could not verify collaborators" }, { status: 502 });
+        const users: User[] = await usersResponse.json();
+        const found = names.map((name) => users.find((person) => person.username === name));
+        if (found.some((person) => !person)) {
+          return NextResponse.json({ error: "One or more collaborator usernames were not found" }, { status: 400 });
+        }
+        collaborators.push(...found.map((person) => person!.id));
+      }
+      collaborators = [...new Set(collaborators.filter((id) => String(id) !== String(user.id)).map(String))];
     }
 
     const album = {
-      collection_id: body.collection_id,
-      description: body.description ?? "",
-      visibility: body.visibility ?? "private",
-      collaborators:
-        body.visibility === "shared" ? (body.collaborators ?? []) : [],
+      collection_id: input.collection_id.trim(),
+      description: typeof input.description === "string" ? input.description.trim() : "",
+      visibility,
+      collaborators,
       created_at: new Date().toISOString(),
       owner: user.id,
       size: 0,

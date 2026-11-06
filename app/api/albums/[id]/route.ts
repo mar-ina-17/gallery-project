@@ -1,6 +1,8 @@
 import { Album } from "@/app/types";
 import { getCurrentUser } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
+import { withAlbumLock } from "@/app/lib/album-lock";
+import { backupPhotoFile, removePhotoFile, restorePhotoFile } from "@/app/lib/photo-files";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
@@ -43,27 +45,25 @@ export async function DELETE(
     const { id } = await params;
     const user = await getCurrentUser(request);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return await withAlbumLock(id, async () => {
     const albumResponse = await fetch(`${DB_URL}/album/${encodeURIComponent(id)}`, { cache: "no-store" });
     if (albumResponse.status === 404) return NextResponse.json({ error: "Album not found" }, { status: 404 });
     if (!albumResponse.ok) return NextResponse.json({ error: "Failed to retrieve album" }, { status: 502 });
     const album: Album = await albumResponse.json();
     if (String(album.owner) !== String(user.id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-    const response = await fetch(
-      `${DB_URL}/album/${encodeURIComponent(id)}`,
-      {
-        method: "DELETE",
-      },
-    );
-
-    if (response.status === 404) {
-      return NextResponse.json({ error: "Album not found" }, { status: 404 });
-    }
+    const files = await Promise.all((album.photos ?? []).map(async (photo) => ({
+      location: photo.location, bytes: await backupPhotoFile(photo.location),
+    })));
+    try {
+      for (const file of files) await removePhotoFile(file.location);
+      const response = await fetch(`${DB_URL}/album/${encodeURIComponent(id)}`, { method: "DELETE" });
 
     if (!response.ok) {
+      await Promise.all(files.map((file) => restorePhotoFile(file.location, file.bytes)));
       return NextResponse.json(
-        { error: "Failed to delete album" },
-        { status: 502 },
+        { error: response.status === 404 ? "Album not found" : "Failed to delete album" },
+        { status: response.status === 404 ? 404 : 502 },
       );
     }
 
@@ -71,6 +71,11 @@ export async function DELETE(
       { message: "Album deleted successfully" },
       { status: 200 },
     );
+    } catch (error) {
+      await Promise.all(files.map((file) => restorePhotoFile(file.location, file.bytes)));
+      throw error;
+    }
+    });
   } catch {
     return NextResponse.json(
       { error: "Failed to delete album" },

@@ -2,7 +2,7 @@ import { ArrowLeft, CalendarDays, Images } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import PhotoGallery from "@/app/components/ui/PhotoGallery";
+import AlbumPhotos from "@/app/components/AlbumPhotos";
 import type { Album } from "@/app/types";
 import { getUserByToken } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
@@ -79,11 +79,7 @@ export default async function AlbumDetailsPage({
 
       <div className="divider" />
 
-      <PhotoGallery
-        photos={album.photos}
-        areOwnedByUser={album.visibility !== "shared"}
-        currentUserId={user.id}
-      />
+      <AlbumPhotos album={album} currentUserId={user.id} />
     </main>
   );
 }

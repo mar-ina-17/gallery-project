@@ -14,11 +14,14 @@ import {
   Search,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { Album } from "@/app/types";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import type { Album, Visibility } from "@/app/types";
 import { useActiveUser } from "@/app/components/SessionContext";
+import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
+import { readApiError } from "@/app/lib/api-error";
 import { loadAlbums } from "@/app/lib/load-albums";
 
 type VisibilityFilter = "all" | "public" | "private" | "shared";
@@ -67,8 +70,30 @@ export default function Albums() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<VisibilityFilter>("all");
+  const [createOpen, setCreateOpen] = useState(false);
+  const createDialogRef = useRef<HTMLDialogElement>(null);
+  const [albumName, setAlbumName] = useState("");
+  const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<Visibility>("private");
+  const [collaboratorNames, setCollaboratorNames] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<Album | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const currentUserId = useActiveUser().id;
+
+  useEffect(() => {
+    const dialog = createDialogRef.current;
+    if (!dialog) return;
+    if (createOpen && !dialog.open) dialog.showModal();
+    if (!createOpen && dialog.open) dialog.close();
+  }, [createOpen]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
 
   useEffect(() => {
     let active = true;
@@ -114,22 +139,66 @@ export default function Albums() {
       );
   }, [myAlbums, search, activeFilter]);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this album?")) return;
-
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
-      const response = await fetch(`/api/albums/${id}`, {
-        method: "DELETE",
+      const response = await fetch("/api/albums", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          collection_id: albumName,
+          description,
+          visibility,
+          collaboratorUsernames: visibility === "shared"
+            ? collaboratorNames.split(",").map((name) => name.trim()).filter(Boolean)
+            : [],
+        }),
       });
-
-      if (!response.ok) throw new Error("Failed to delete album");
-
-      setAlbums((prev) => prev.filter((album) => String(album.id) !== id));
-    } catch (err) {
-      console.error(err);
-      alert("Could not delete the album.");
-    }
+      if (!response.ok) throw new Error(await readApiError(response, "Could not create album"));
+      const album: Album = await response.json();
+      setAlbums((previous) => [album, ...previous]);
+      setError(null);
+      setAlbumName("");
+      setDescription("");
+      setVisibility("private");
+      setCollaboratorNames("");
+      setSearch("");
+      setActiveFilter("all");
+      setCreateOpen(false);
+      setToast({ kind: "success", text: "Album created" });
+    } catch (cause) {
+      setToast({ kind: "error", text: cause instanceof Error ? cause.message : "Could not create album" });
+    } finally { setBusy(false); }
   };
+
+  const handleDelete = async () => {
+    if (!deleteTarget || busy || String(deleteTarget.owner) !== String(currentUserId)) return;
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/albums/${encodeURIComponent(deleteTarget.id)}`, { method: "DELETE" });
+      if (!response.ok) throw new Error(await readApiError(response, "Could not delete album"));
+
+      setAlbums((previous) => previous.filter((album) => String(album.id) !== String(deleteTarget.id)));
+      setDeleteTarget(null);
+      setToast({ kind: "success", text: "Album deleted" });
+    } catch (cause) {
+      setToast({ kind: "error", text: cause instanceof Error ? cause.message : "Could not delete album" });
+    } finally { setBusy(false); }
+  };
+
+  const toastView = toast && (
+    <div className="fixed right-4 top-4 z-[200] w-[min(24rem,calc(100vw-2rem))]">
+      <div role={toast.kind === "error" ? "alert" : "status"}
+        className={`relative flex min-h-14 items-center rounded-xl border-2 px-4 py-3 pr-12 text-sm font-semibold leading-5 shadow-xl ${toast.kind === "error" ? "border-error text-error" : "border-success text-success"}`}
+        style={{ backgroundColor: `color-mix(in srgb, var(--color-${toast.kind}) 12%, white)` }}>
+        {toast.text}
+        <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}
+          className="absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-full hover:bg-base-content/10"><X size={16} /></button>
+      </div>
+    </div>
+  );
 
   const totalPhotos = myAlbums.reduce(
     (total, album) => total + album.photos.length,
@@ -140,6 +209,7 @@ export default function Albums() {
 
   return (
     <main className="gallery-page">
+      {!createOpen && !deleteTarget && toastView}
       <div className="gallery-container">
         {/* Header */}
         <header className="gallery-header">
@@ -156,13 +226,15 @@ export default function Albums() {
             </p>
           </div>
 
-          <Link
-            href="/albums/new"
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            disabled={loading}
             className="btn btn-primary gallery-create-btn"
           >
             <Plus size={18} />
             New Album
-          </Link>
+          </button>
         </header>
 
         {/* Overview stats */}
@@ -282,10 +354,10 @@ export default function Albums() {
             </p>
 
             {myAlbums.length === 0 && (
-              <Link href="/albums/new" className="btn btn-primary mt-3">
+              <button type="button" onClick={() => setCreateOpen(true)} className="btn btn-primary mt-3" disabled={loading}>
                 <Plus size={18} />
                 Create Album
-              </Link>
+              </button>
             )}
           </div>
         )}
@@ -373,7 +445,7 @@ export default function Albums() {
                               <button
                                 type="button"
                                 className="text-error"
-                                onClick={() => handleDelete(String(album.id))}
+                                onClick={() => setDeleteTarget(album)}
                               >
                                 <Trash2 size={15} />
                                 Delete Album
@@ -402,6 +474,51 @@ export default function Albums() {
           </div>
         )}
       </div>
+      <dialog ref={createDialogRef} className="modal" aria-labelledby="create-album-title"
+        onClose={() => { if (!busy) setCreateOpen(false); }}
+        onCancel={(event) => { if (busy) event.preventDefault(); }}
+        onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCreateOpen(false); }}>
+        <div className="modal-box max-w-lg border border-base-300 bg-base-100 shadow-2xl">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Plus size={24} /></div>
+            <button type="button" className="btn btn-ghost btn-sm btn-circle" aria-label="Close dialog" onClick={() => setCreateOpen(false)} disabled={busy}><X size={18} /></button>
+          </div>
+          <h2 id="create-album-title" className="mt-5 text-xl font-semibold">Create a new album</h2>
+          <p className="mt-2 text-sm text-base-content/70">Organize your photos and choose who can see them.</p>
+          <form onSubmit={handleCreate} className="mt-5 space-y-4">
+            <label className="fieldset"><span className="fieldset-legend">Album name</span>
+              <input className="input w-full" value={albumName} onChange={(event) => setAlbumName(event.target.value)} maxLength={80} required autoFocus placeholder="Summer memories" />
+            </label>
+            <label className="fieldset"><span className="fieldset-legend">Description</span>
+              <textarea className="textarea w-full" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={3} placeholder="What is this album about?" />
+            </label>
+            <label className="fieldset"><span className="fieldset-legend">Visibility</span>
+              <select className="select w-full" value={visibility} onChange={(event) => setVisibility(event.target.value as Visibility)}>
+                <option value="private">Private — only you</option>
+                <option value="shared">Shared — you and collaborators</option>
+                <option value="public">Public — anyone with access</option>
+              </select>
+            </label>
+            {visibility === "shared" && <label className="fieldset"><span className="fieldset-legend">Collaborator usernames</span>
+              <input className="input w-full" value={collaboratorNames} onChange={(event) => setCollaboratorNames(event.target.value)} placeholder="alex, sam" />
+              <span className="text-xs text-base-content/60">Separate usernames with commas.</span>
+            </label>}
+            <div className="modal-action mt-7">
+              <button type="button" className="btn btn-ghost" onClick={() => setCreateOpen(false)} disabled={busy}>Cancel</button>
+              <button type="submit" className="btn btn-primary" disabled={busy || !albumName.trim()}>
+                {busy && <span className="loading loading-spinner loading-sm" />}
+                Create album
+              </button>
+            </div>
+          </form>
+        </div>
+        {createOpen && toastView}
+      </dialog>
+      <ConfirmDialog open={!!deleteTarget} title="Delete this album?"
+        description={`Deleting “${deleteTarget?.collection_id ?? "this album"}” means all users will loose access to this album. Its photos will be removed permanently.`}
+        confirmLabel="Delete album" icon={<Trash2 size={24} />} tone="error" busy={busy}
+        onConfirm={handleDelete} onClose={() => { if (!busy) setDeleteTarget(null); }}
+        toast={deleteTarget ? toastView : null} />
     </main>
   );
 }

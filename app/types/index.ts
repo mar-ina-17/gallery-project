@@ -24,23 +24,23 @@ export type RegisterForm = {
 export type Visibility = "public" | "private" | "shared";
 
 export type Photo = {
-  id: number;
+  id: number | string;
   visibility: Visibility;
   added_at: string;
   size: number;
   format?: string;
   location: string;
-  owner: number;
+  owner: number | string;
 };
 
 export type Album = {
-  id: number;
+  id: number | string;
   collection_id: string;
   description: string;
   visibility: Visibility;
-  collaborators: number[];
+  collaborators: (number | string)[];
   created_at: string;
-  owner: number;
+  owner: number | string;
   size: number;
   photos: Photo[];
 };

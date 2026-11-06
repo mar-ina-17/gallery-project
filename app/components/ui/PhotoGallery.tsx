@@ -1,7 +1,7 @@
 "use client";
 
 import type { Photo } from "@/app/types";
-import { ArrowDown, ArrowUp, Grid3X3, List } from "lucide-react";
+import { ArrowDown, ArrowUp, Grid3X3, List, LockKeyhole, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import PhotoCarousel from "./PhotoCarrousel";
 
@@ -12,12 +12,22 @@ interface PhotoGalleryProps {
   photos: Photo[];
   areOwnedByUser?: boolean;
   currentUserId?: number | string;
+  onRemovePhoto?: (photo: Photo) => void;
+  canRemovePhoto?: (photo: Photo) => boolean;
+  selectionMode?: boolean;
+  selectedPhotoIds?: string[];
+  onTogglePhotoSelection?: (photo: Photo) => void;
 }
 
 export default function PhotoGallery({
   photos,
   areOwnedByUser = false,
   currentUserId,
+  onRemovePhoto,
+  canRemovePhoto,
+  selectionMode = false,
+  selectedPhotoIds = [],
+  onTogglePhotoSelection,
 }: PhotoGalleryProps) {
   const [sortBy, setSortBy] = useState<SortBy>("date");
   const [ascending, setAscending] = useState(false);
@@ -50,7 +60,7 @@ export default function PhotoGallery({
     [photos],
   );
 
-  const [usernames, setUsernames] = useState<Record<number, string>>({});
+  const [usernames, setUsernames] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (ownerIds.length === 0) return;
@@ -65,11 +75,11 @@ export default function PhotoGallery({
 
         if (!response.ok) throw new Error("Failed to fetch owners");
 
-        const users: { id: number; username: string }[] = await response.json();
+        const users: { id: number | string; username: string }[] = await response.json();
 
         setUsernames(
           Object.fromEntries(
-            users.map((user) => [Number(user.id), user.username]),
+            users.map((user) => [String(user.id), user.username]),
           ),
         );
       } catch (error) {
@@ -80,7 +90,7 @@ export default function PhotoGallery({
     fetchOwners();
 
     return () => controller.abort();
-  }, [ownerIds.join(",")]);
+  }, [ownerIds]);
 
   return (
     <section>
@@ -139,11 +149,11 @@ export default function PhotoGallery({
       {viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {sortedPhotos.map((photo, index) => (
+            <div key={photo.id} className={`group relative aspect-square overflow-hidden rounded-xl bg-base-200 ${selectedPhotoIds.includes(String(photo.id)) ? "ring-4 ring-primary ring-offset-2" : ""}`}>
             <button
               type="button"
-              key={photo.id}
               onClick={() => openPhoto(index)}
-              className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-xl bg-base-200"
+              className="relative h-full w-full cursor-zoom-in"
               aria-label={`Open photo ${index + 1}`}
             >
               <img
@@ -154,6 +164,16 @@ export default function PhotoGallery({
 
               <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20" />
             </button>
+            {selectionMode && canRemovePhoto?.(photo) && onTogglePhotoSelection && <label className="absolute left-2 top-2 z-10 flex cursor-pointer items-center gap-2 rounded-lg bg-base-100/90 px-2 py-1 text-xs font-semibold shadow">
+              <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={selectedPhotoIds.includes(String(photo.id))}
+                onChange={() => onTogglePhotoSelection(photo)} aria-label={`Select photo ${photo.id}`} />Select
+            </label>}
+            {selectionMode && !canRemovePhoto?.(photo) && <span className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-lg bg-base-100/90 px-2 py-1 text-xs font-semibold shadow">
+              <LockKeyhole size={13} />Not yours
+            </span>}
+            {!selectionMode && onRemovePhoto && canRemovePhoto?.(photo) && <button type="button" onClick={() => onRemovePhoto(photo)}
+              className="btn btn-error btn-square btn-sm absolute right-2 top-2 z-10" aria-label={`Remove photo ${photo.id}`}><Trash2 size={16} /></button>}
+            </div>
           ))}
         </div>
       ) : (
@@ -161,17 +181,23 @@ export default function PhotoGallery({
           <table className="table">
             <thead>
               <tr>
+                {selectionMode && <th>Select</th>}
                 <th>Photo</th>
                 <th>Date added</th>
                 <th>Size</th>
                 <th>Format</th>
                 {!areOwnedByUser && <th>Owner</th>}
+                {onRemovePhoto && <th>Actions</th>}
               </tr>
             </thead>
 
             <tbody>
               {sortedPhotos.map((photo, index) => (
                 <tr key={photo.id}>
+                  {selectionMode && <td>{canRemovePhoto?.(photo) && onTogglePhotoSelection
+                    ? <input type="checkbox" className="checkbox checkbox-primary" checked={selectedPhotoIds.includes(String(photo.id))}
+                        onChange={() => onTogglePhotoSelection(photo)} aria-label={`Select photo ${photo.id}`} />
+                    : <span className="inline-flex items-center gap-1 text-xs text-base-content/50"><LockKeyhole size={13} />Not yours</span>}</td>}
                   <td>
                     <button
                       type="button"
@@ -200,6 +226,7 @@ export default function PhotoGallery({
                       )}
                     </td>
                   )}
+                  {onRemovePhoto && <td>{!selectionMode && canRemovePhoto?.(photo) && <button type="button" className="btn btn-error btn-outline btn-sm" onClick={() => onRemovePhoto(photo)} aria-label={`Remove photo ${photo.id}`}><Trash2 size={16} />Remove</button>}</td>}
                 </tr>
               ))}
             </tbody>
