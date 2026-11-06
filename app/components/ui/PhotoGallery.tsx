@@ -17,6 +17,8 @@ interface PhotoGalleryProps {
   selectionMode?: boolean;
   selectedPhotoIds?: string[];
   onTogglePhotoSelection?: (photo: Photo) => void;
+  emptyMessage?: string;
+  getPhotoSelectionId?: (photo: Photo) => string;
 }
 
 export default function PhotoGallery({
@@ -28,6 +30,8 @@ export default function PhotoGallery({
   selectionMode = false,
   selectedPhotoIds = [],
   onTogglePhotoSelection,
+  emptyMessage = "No photos in this album yet.",
+  getPhotoSelectionId = (photo) => String(photo.id),
 }: PhotoGalleryProps) {
   const [sortBy, setSortBy] = useState<SortBy>("date");
   const [ascending, setAscending] = useState(false);
@@ -149,7 +153,7 @@ export default function PhotoGallery({
       {viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {sortedPhotos.map((photo, index) => (
-            <div key={photo.id} className={`group relative aspect-square overflow-hidden rounded-xl bg-base-200 ${selectedPhotoIds.includes(String(photo.id)) ? "ring-4 ring-primary ring-offset-2" : ""}`}>
+            <div key={getPhotoSelectionId(photo)} className={`group relative aspect-square overflow-hidden rounded-xl bg-base-200 ${selectedPhotoIds.includes(getPhotoSelectionId(photo)) ? "ring-4 ring-primary ring-offset-2" : ""}`}>
             <button
               type="button"
               onClick={() => openPhoto(index)}
@@ -165,7 +169,7 @@ export default function PhotoGallery({
               <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20" />
             </button>
             {selectionMode && canRemovePhoto?.(photo) && onTogglePhotoSelection && <label className="absolute left-2 top-2 z-10 flex cursor-pointer items-center gap-2 rounded-lg bg-base-100/90 px-2 py-1 text-xs font-semibold shadow">
-              <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={selectedPhotoIds.includes(String(photo.id))}
+              <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={selectedPhotoIds.includes(getPhotoSelectionId(photo))}
                 onChange={() => onTogglePhotoSelection(photo)} aria-label={`Select photo ${photo.id}`} />Select
             </label>}
             {selectionMode && !canRemovePhoto?.(photo) && <span className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-lg bg-base-100/90 px-2 py-1 text-xs font-semibold shadow">
@@ -193,9 +197,9 @@ export default function PhotoGallery({
 
             <tbody>
               {sortedPhotos.map((photo, index) => (
-                <tr key={photo.id}>
+                <tr key={getPhotoSelectionId(photo)}>
                   {selectionMode && <td>{canRemovePhoto?.(photo) && onTogglePhotoSelection
-                    ? <input type="checkbox" className="checkbox checkbox-primary" checked={selectedPhotoIds.includes(String(photo.id))}
+                    ? <input type="checkbox" className="checkbox checkbox-primary" checked={selectedPhotoIds.includes(getPhotoSelectionId(photo))}
                         onChange={() => onTogglePhotoSelection(photo)} aria-label={`Select photo ${photo.id}`} />
                     : <span className="inline-flex items-center gap-1 text-xs text-base-content/50"><LockKeyhole size={13} />Not yours</span>}</td>}
                   <td>
@@ -236,7 +240,7 @@ export default function PhotoGallery({
 
       {photos.length === 0 && (
         <div className="rounded-xl border border-dashed border-base-300 p-12 text-center text-base-content/60">
-          No photos in this album yet.
+          {emptyMessage}
         </div>
       )}
       <PhotoCarousel

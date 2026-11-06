@@ -141,25 +141,25 @@ export default function AlbumPhotos({ album, currentUserId }: { album: Album; cu
   );
 
   return <>
-    {canAdd && <form onSubmit={upload} className="mb-8 rounded-xl border border-base-300 bg-base-100 p-4">
-      <div className="flex flex-wrap items-end gap-3">
-      <label className="fieldset flex-1"><span className="fieldset-legend">Add photos</span>
-        <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={onFileChange} className="file-input w-full" aria-label="Choose photos" />
-        <span className="text-xs text-base-content/60">JPG, PNG or WebP, up to 10 MB</span>
+    {canAdd && <form onSubmit={upload} className="mb-6 rounded-xl border border-base-300 bg-base-100 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+      <label className="flex min-w-0 flex-1 flex-col gap-1"><span className="text-sm font-semibold">Add photos</span>
+        <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={onFileChange} className="file-input file-input-sm w-full" aria-label="Choose photos" />
       </label>
-      <button type="submit" className="btn btn-primary" disabled={pendingPhotos.length === 0 || busy}>
+      <button type="submit" className="btn btn-primary btn-sm mt-5" disabled={pendingPhotos.length === 0 || busy}>
         {busy && !removing ? <span className="loading loading-spinner loading-sm" /> : <ImagePlus size={18} />}
         {pendingPhotos.length > 0 ? `Add ${pendingPhotos.length} ${pendingPhotos.length === 1 ? "photo" : "photos"}` : "Add photos"}
       </button>
       </div>
       {pendingPhotos.length > 0 && <div className="mt-4">
-        <p className="mb-2 text-sm font-semibold">Upload preview</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-        {pendingPhotos.map((pending) => <div key={pending.id} className="relative overflow-hidden rounded-xl border border-base-300 bg-base-200">
-          <img src={pending.preview} alt={`Preview of ${pending.file.name}`} className="aspect-square w-full object-cover" />
+        <div className="mb-2 flex items-center justify-between gap-3"><p className="text-xs font-semibold uppercase tracking-wide text-base-content/60">Preview</p>
+          <span className="text-xs text-base-content/50">JPG, PNG or WebP · 10 MB max</span></div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+        {pendingPhotos.map((pending) => <div key={pending.id} className="relative w-24 shrink-0 overflow-hidden rounded-lg border border-base-300 bg-base-200">
+          <img src={pending.preview} alt={`Preview of ${pending.file.name}`} className="h-20 w-full object-cover" />
           <button type="button" onClick={() => discardPending(pending.id)} disabled={busy}
-            className="btn btn-circle btn-error btn-sm absolute right-2 top-2" aria-label={`Remove ${pending.file.name} from upload`}><X size={16} /></button>
-          <p className="truncate px-2 py-2 text-xs" title={pending.file.name}>{pending.file.name}</p>
+            className="btn btn-circle btn-error btn-xs absolute right-1 top-1" aria-label={`Remove ${pending.file.name} from upload`}><X size={13} /></button>
+          <p className="truncate px-1.5 py-1 text-[11px]" title={pending.file.name}>{pending.file.name}</p>
         </div>)}
         </div>
       </div>}

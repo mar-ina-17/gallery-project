@@ -18,13 +18,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import type { Album, Visibility } from "@/app/types";
+import type { ActiveUser, Album, Visibility } from "@/app/types";
 import { useActiveUser } from "@/app/components/SessionContext";
 import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
 import { readApiError } from "@/app/lib/api-error";
 import { loadAlbums } from "@/app/lib/load-albums";
 
 type VisibilityFilter = "all" | "public" | "private" | "shared";
+type CollaboratorOption = Pick<ActiveUser, "id" | "username" | "avatar">;
 
 const filters: { label: string; value: VisibilityFilter }[] = [
   { label: "All Albums", value: "all" },
@@ -64,6 +65,16 @@ function formatDate(date: string) {
   });
 }
 
+function UserAvatar({ user, size = "size-8" }: { user: CollaboratorOption; size?: string }) {
+  return user.avatar ? (
+    <img src={user.avatar} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
+  ) : (
+    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold uppercase text-primary`}>
+      {user.username.slice(0, 1)}
+    </span>
+  );
+}
+
 export default function Albums() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +86,11 @@ export default function Albums() {
   const [albumName, setAlbumName] = useState("");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("private");
-  const [collaboratorNames, setCollaboratorNames] = useState("");
+  const [collaboratorQuery, setCollaboratorQuery] = useState("");
+  const [collaboratorMatches, setCollaboratorMatches] = useState<CollaboratorOption[]>([]);
+  const [selectedCollaborators, setSelectedCollaborators] = useState<CollaboratorOption[]>([]);
+  const [collaboratorDropdownOpen, setCollaboratorDropdownOpen] = useState(false);
+  const [searchingCollaborators, setSearchingCollaborators] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Album | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -94,6 +109,24 @@ export default function Albums() {
     const timeout = window.setTimeout(() => setToast(null), 5000);
     return () => window.clearTimeout(timeout);
   }, [toast]);
+
+  useEffect(() => {
+    if (!createOpen || visibility !== "shared") return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setSearchingCollaborators(true);
+      try {
+        const response = await fetch(`/api/users?search=${encodeURIComponent(collaboratorQuery.trim())}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Could not search users");
+        setCollaboratorMatches(await response.json());
+      } catch {
+        if (!controller.signal.aborted) setCollaboratorMatches([]);
+      } finally {
+        if (!controller.signal.aborted) setSearchingCollaborators(false);
+      }
+    }, 180);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [collaboratorQuery, createOpen, visibility]);
 
   useEffect(() => {
     let active = true;
@@ -152,7 +185,7 @@ export default function Albums() {
           description,
           visibility,
           collaboratorUsernames: visibility === "shared"
-            ? collaboratorNames.split(",").map((name) => name.trim()).filter(Boolean)
+            ? selectedCollaborators.map((user) => user.username)
             : [],
         }),
       });
@@ -163,7 +196,9 @@ export default function Albums() {
       setAlbumName("");
       setDescription("");
       setVisibility("private");
-      setCollaboratorNames("");
+      setCollaboratorQuery("");
+      setSelectedCollaborators([]);
+      setCollaboratorMatches([]);
       setSearch("");
       setActiveFilter("all");
       setCreateOpen(false);
@@ -499,10 +534,44 @@ export default function Albums() {
                 <option value="public">Public — anyone with access</option>
               </select>
             </label>
-            {visibility === "shared" && <label className="fieldset"><span className="fieldset-legend">Collaborator usernames</span>
-              <input className="input w-full" value={collaboratorNames} onChange={(event) => setCollaboratorNames(event.target.value)} placeholder="alex, sam" />
-              <span className="text-xs text-base-content/60">Separate usernames with commas.</span>
-            </label>}
+            {visibility === "shared" && <div className="fieldset"><span className="fieldset-legend">Collaborators</span>
+              <div className="relative" onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCollaboratorDropdownOpen(false);
+              }}>
+                <label className="input w-full">
+                  <Search size={17} className="opacity-50" />
+                  <input value={collaboratorQuery} onFocus={() => setCollaboratorDropdownOpen(true)}
+                    onChange={(event) => { setCollaboratorQuery(event.target.value); setCollaboratorDropdownOpen(true); }}
+                    placeholder="Search usernames..." autoComplete="off" />
+                  {searchingCollaborators && <span className="loading loading-spinner loading-xs" />}
+                </label>
+                {collaboratorDropdownOpen && <div className="absolute z-40 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-base-300 bg-base-100 p-1 shadow-xl">
+                  {collaboratorMatches.filter((match) => !selectedCollaborators.some((selected) => String(selected.id) === String(match.id))).map((match) => (
+                    <button key={match.id} type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                      onClick={() => {
+                        setSelectedCollaborators((current) => [...current, match]);
+                        setCollaboratorQuery("");
+                        setCollaboratorDropdownOpen(false);
+                      }}>
+                      <UserAvatar user={match} />
+                      <span className="min-w-0 truncate text-sm font-medium">{match.username}</span>
+                    </button>
+                  ))}
+                  {!searchingCollaborators && collaboratorMatches.filter((match) => !selectedCollaborators.some((selected) => String(selected.id) === String(match.id))).length === 0 && (
+                    <p className="px-3 py-4 text-center text-sm text-base-content/50">No matching users</p>
+                  )}
+                </div>}
+              </div>
+              {selectedCollaborators.length > 0 && <div className="mt-2 flex flex-wrap gap-2">
+                {selectedCollaborators.map((selected) => <span key={selected.id} className="flex items-center gap-2 rounded-full border border-base-300 bg-base-200 py-1 pl-1 pr-2 text-xs font-medium">
+                  <UserAvatar user={selected} size="size-6" />
+                  {selected.username}
+                  <button type="button" className="rounded-full p-0.5 hover:bg-base-300" aria-label={`Remove ${selected.username}`}
+                    onClick={() => setSelectedCollaborators((current) => current.filter((user) => String(user.id) !== String(selected.id)))}><X size={13} /></button>
+                </span>)}
+              </div>}
+              <span className="text-xs text-base-content/60">Search and select the users who can contribute.</span>
+            </div>}
             <div className="modal-action mt-7">
               <button type="button" className="btn btn-ghost" onClick={() => setCreateOpen(false)} disabled={busy}>Cancel</button>
               <button type="submit" className="btn btn-primary" disabled={busy || !albumName.trim()}>
