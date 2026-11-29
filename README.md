@@ -2,6 +2,8 @@
 
 MyGallery is a collaborative photo-album application built with Next.js. Users can create albums, upload and organize photos, share albums with collaborators, manage their profile, and delete photos or albums when they have permission.
 
+For step-by-step instructions, see the [user guide](docs/USAGE.md). For request formats and permissions, see the [API reference](docs/API.md).
+
 ## Main features
 
 - User registration, login, logout, and stored sessions
@@ -27,7 +29,7 @@ MyGallery is a collaborative photo-album application built with Next.js. Users c
    pnpm install
    ```
 
-2. Make sure `.env.local` contains the JSON Server address:
+2. Optionally set the JSON Server address in `.env.local` (the default is already `http://localhost:3001`):
 
    ```env
    JSON_SERVER_URL=http://localhost:3001
@@ -94,9 +96,10 @@ JSON Server (data/db.json)
 - Album records and photo metadata are stored in `data/db.json`.
 - Uploaded avatars are stored in `public/uploads/avatars`.
 - Uploaded album photos are stored in `public/uploads/photos`.
-- Album owners can delete their albums. Deleting an album also removes access for its collaborators.
+- Album owners can delete their albums, including their photos. Collaborators then lose access to that album.
 - Owners and collaborators can add photos to a shared album.
-- A photo can be deleted by the album owner or by the user who uploaded it.
+- Only the user who uploaded a photo can delete that photo individually.
+- The albums list shows albums you own and shared albums where you are a collaborator. Signed-in users can also open a public album by its direct URL.
 - **My Photos** shows album photos uploaded by the current user; it does not create or display standalone private photos.
 
 ## Project architecture
