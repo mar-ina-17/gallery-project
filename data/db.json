@@ -6,6 +6,20 @@
       "expiresAt": "2026-12-23T14:55:06.250Z",
       "sessionVersion": null,
       "id": "wcEJAWQcfrA"
+    },
+    {
+      "userId": "2",
+      "tokenHash": "f4c17a992d7a71235b418b55e57b96ef7927518e6f728c6052c41d1c099b0eb1",
+      "expiresAt": "2026-12-23T16:47:36.690Z",
+      "sessionVersion": null,
+      "id": "1haPvSq64iM"
+    },
+    {
+      "userId": "1",
+      "tokenHash": "2246dfeea56954251100a18fc8e1374cf67496b1671d555a41ec2b0a6d1158fc",
+      "expiresAt": "2026-12-23T16:48:45.676Z",
+      "sessionVersion": null,
+      "id": "78qu5GupxrY"
     }
   ],
   "users": [
@@ -19,9 +33,10 @@
     {
       "id": "2",
       "username": "adorable_cat1",
-      "password": "$2b$12$nQnDQjxEGOYh.KWKgIAcdOXxrnHUqhGaL/FTMvykWEjdRcYjGFURC",
+      "password": "$2b$12$rGhkNadAd.bGLX4Eo5XdgOtYv6To.48vXIj3R2gweLkD0wFfr92YK",
       "role": "user",
-      "avatar": "/uploads/avatars/17680d3d-a247-4785-ad48-5210257f4dc9.jpg"
+      "avatar": "/uploads/avatars/17680d3d-a247-4785-ad48-5210257f4dc9.jpg",
+      "sessionVersion": "ffebffdf-20b2-41a0-88fb-a816b7c374db"
     },
     {
       "id": "3",

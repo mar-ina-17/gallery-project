@@ -58,7 +58,7 @@ These accounts are intended for local development and demonstration only.
 | Username        | Password  |
 | --------------- | --------- |
 | `admin`         | `test1`   |
-| `adorable_cat1` | `test2`   |
+| `adorable_cat1` | `test1234`   |
 | `doger2`        | `test3`   |
 | `goofy_moose1`  | `test123` |
 
