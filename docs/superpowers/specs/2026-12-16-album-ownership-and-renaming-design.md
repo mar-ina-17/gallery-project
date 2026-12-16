@@ -47,4 +47,3 @@ This would simplify reads but duplicate mutable user data in `db.json`, require 
 - Automated tests cover trimming/validation, safe profile enrichment, missing users, and owner-only rename authorization behavior.
 - ESLint validates the changed UI and route code.
 - A production build validates types and server/client boundaries.
-

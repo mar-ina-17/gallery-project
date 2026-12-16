@@ -179,4 +179,3 @@ Expected: exit code 0 for tests, lint, and production build.
 
 Run: `git diff --check && git status --short`
 Expected: no whitespace errors; only planned files plus the user's existing `data/db.json` modification are present.
-
