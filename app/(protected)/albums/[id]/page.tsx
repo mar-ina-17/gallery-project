@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import AlbumPhotos from "@/app/components/AlbumPhotos";
-import type { Album } from "@/app/types";
+import AlbumPeople from "@/app/components/AlbumPeople";
+import type { Album, User } from "@/app/types";
 import { getUserByToken } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
+import { enrichAlbum } from "@/app/lib/album-details";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -19,18 +21,23 @@ export default async function AlbumDetailsPage({
   const user = await getUserByToken((await cookies()).get("gallery_session")?.value);
   if (!user) redirect("/");
 
-  const response = await fetch(
-    `${DB_URL}/album/${encodeURIComponent(id)}`,
-    { cache: "no-store" },
-  );
+  const [response, usersResponse] = await Promise.all([
+    fetch(`${DB_URL}/album/${encodeURIComponent(id)}`, { cache: "no-store" }),
+    fetch(`${DB_URL}/users`, { cache: "no-store" }),
+  ]);
 
   if (response.status === 404) notFound();
 
   if (!response.ok) {
     throw new Error("Failed to load album");
   }
+  if (!usersResponse.ok) {
+    throw new Error("Failed to load album users");
+  }
 
-  const album: Album = await response.json();
+  const rawAlbum: Album = await response.json();
+  const users: User[] = await usersResponse.json();
+  const album = enrichAlbum(rawAlbum, users);
   if (album.visibility !== "public" && String(album.owner) !== String(user.id) &&
       !(album.visibility === "shared" && Array.isArray(album.collaborators) && album.collaborators.some((collaborator) => String(collaborator) === String(user.id)))) {
     notFound();
@@ -74,6 +81,10 @@ export default async function AlbumDetailsPage({
             <CalendarDays size={15} />
             {new Date(album.created_at).toLocaleDateString("en-GB")}
           </span>
+        </div>
+
+        <div className="mt-5">
+          <AlbumPeople album={album} />
         </div>
       </header>
 

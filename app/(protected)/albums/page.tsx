@@ -2,10 +2,11 @@
 
 import { useActiveUser } from "@/app/components/SessionContext";
 import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
+import AlbumPeople from "@/app/components/AlbumPeople";
 import { readApiError } from "@/app/lib/api-error";
 import { loadAlbums } from "@/app/lib/load-albums";
 import type {
-  Album,
+  AlbumDetails,
   CollaboratorOption,
   Visibility,
   VisibilityFilter,
@@ -90,7 +91,7 @@ function UserAvatar({
 }
 
 export default function Albums() {
-  const [albums, setAlbums] = useState<Album[]>([]);
+  const [albums, setAlbums] = useState<AlbumDetails[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -110,7 +111,7 @@ export default function Albums() {
   const [collaboratorDropdownOpen, setCollaboratorDropdownOpen] =
     useState(false);
   const [searchingCollaborators, setSearchingCollaborators] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<Album | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AlbumDetails | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{
     kind: "success" | "error";
@@ -226,7 +227,7 @@ export default function Albums() {
       });
       if (!response.ok)
         throw new Error(await readApiError(response, "Could not create album"));
-      const album: Album = await response.json();
+      const album: AlbumDetails = await response.json();
       setAlbums((previous) => [album, ...previous]);
       setError(null);
       setAlbumName("");
@@ -526,6 +527,10 @@ export default function Albums() {
                         <p className="gallery-card-description">
                           {album.description}
                         </p>
+
+                        <div className="mt-3">
+                          <AlbumPeople album={album} compact />
+                        </div>
                       </div>
 
                       <div className="dropdown dropdown-end">
