@@ -1,4 +1,5 @@
 import type { Album, AlbumDetails, AlbumPerson, User } from "../types";
+import { isAlbumUserId } from "./album-access";
 
 const INVALID_ALBUM_NAME = "Album name must be between 1 and 80 characters";
 
@@ -40,7 +41,7 @@ export function enrichAlbum(album: Album, users: User[]): AlbumDetails {
   const owner = profileUsers.find((user) => String(user.id) === String(album.owner));
   const collaboratorIds = new Set(
     album.visibility === "shared" && Array.isArray(album.collaborators)
-      ? album.collaborators.map(String)
+      ? album.collaborators.filter(isAlbumUserId).map(String)
       : [],
   );
 

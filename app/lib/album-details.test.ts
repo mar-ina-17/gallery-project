@@ -96,4 +96,20 @@ describe("enrichAlbum", () => {
     assert.deepEqual(result.collaboratorProfiles, []);
     assert.equal(result.ownerProfile?.username, "owner");
   });
+
+  test("ignores malformed collaborator entries during enrichment", () => {
+    const malformedAlbum = {
+      ...album,
+      collaborators: [
+        { toString: 0 },
+        "3",
+      ] as unknown as Album["collaborators"],
+    };
+
+    const result = enrichAlbum(malformedAlbum, users);
+
+    assert.deepEqual(result.collaboratorProfiles, [
+      { id: 3, username: "bob", avatar: null },
+    ]);
+  });
 });

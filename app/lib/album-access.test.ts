@@ -64,6 +64,30 @@ describe("canUserAccessAlbum", () => {
     assert.equal(canUserAccessAlbum(album as Album, "viewer-1"), false);
   });
 
+  test("ignores malformed collaborator entries without granting access or throwing", () => {
+    const album = makeAlbum({
+      visibility: "shared",
+      collaborators: [
+        ["viewer-1"],
+        { toString: 0 },
+      ] as unknown as Album["collaborators"],
+    });
+
+    assert.equal(canUserAccessAlbum(album, "viewer-1"), false);
+  });
+
+  test("still recognizes a valid collaborator beside malformed entries", () => {
+    const album = makeAlbum({
+      visibility: "shared",
+      collaborators: [
+        { toString: 0 },
+        "viewer-1",
+      ] as unknown as Album["collaborators"],
+    });
+
+    assert.equal(canUserAccessAlbum(album, "viewer-1"), true);
+  });
+
   test("compares numeric and string user IDs as equal", () => {
     const ownedAlbum = makeAlbum({ owner: 2 });
     const sharedAlbum = makeAlbum({
