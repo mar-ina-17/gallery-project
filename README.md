@@ -55,11 +55,12 @@ Both processes must remain running while using the application. JSON Server runs
 
 These accounts are intended for local development and demonstration only.
 
-| Username | Password |
-| --- | --- |
-| `user1` | `test2` |
-| `user2` | `test3` |
-| `goofy_moose1` | `test123` |
+| Username        | Password  |
+| --------------- | --------- |
+| `admin`         | `test1`   |
+| `adorable_cat1` | `test2`   |
+| `doger2`        | `test3`   |
+| `goofy_moose1`  | `test123` |
 
 Passwords are stored as bcrypt hashes in the database. The plain-text values above are listed only so the seeded demo accounts can be used.
 
@@ -135,13 +136,13 @@ gallery-project/
 
 ## API overview
 
-| Area | Routes | Purpose |
-| --- | --- | --- |
-| Authentication | `/api/login`, `/api/logout`, `/api/register`, `/api/session` | Account access and session lifecycle |
-| Users | `/api/users`, `/api/users/me`, `/api/users/me/password` | Collaborator lookup and profile settings |
-| Albums | `/api/albums`, `/api/albums/[id]` | List, create, read, and delete albums |
-| Album photos | `/api/albums/[id]/photos`, `/api/albums/[id]/photos/[photoId]` | Upload and delete album photos |
-| My Photos | `/api/photos` | Return album photos uploaded by the active user |
+| Area           | Routes                                                         | Purpose                                         |
+| -------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+| Authentication | `/api/login`, `/api/logout`, `/api/register`, `/api/session`   | Account access and session lifecycle            |
+| Users          | `/api/users`, `/api/users/me`, `/api/users/me/password`        | Collaborator lookup and profile settings        |
+| Albums         | `/api/albums`, `/api/albums/[id]`                              | List, create, read, and delete albums           |
+| Album photos   | `/api/albums/[id]/photos`, `/api/albums/[id]/photos/[photoId]` | Upload and delete album photos                  |
+| My Photos      | `/api/photos`                                                  | Return album photos uploaded by the active user |
 
 ## Available commands
 

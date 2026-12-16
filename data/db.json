@@ -1,5 +1,13 @@
 {
-  "sessions": [],
+  "sessions": [
+    {
+      "userId": "1",
+      "tokenHash": "1f335ed3d0b71c912d4059a36091f814433342e2c7a546d3ea6a17c4fda568da",
+      "expiresAt": "2026-12-23T14:55:06.250Z",
+      "sessionVersion": null,
+      "id": "wcEJAWQcfrA"
+    }
+  ],
   "users": [
     {
       "id": "1",
@@ -10,17 +18,17 @@
     },
     {
       "id": "2",
-      "username": "user1",
+      "username": "adorable_cat1",
       "password": "$2b$12$nQnDQjxEGOYh.KWKgIAcdOXxrnHUqhGaL/FTMvykWEjdRcYjGFURC",
       "role": "user",
-      "avatar": "/uploads/avatars/b63cee07-8ef9-4e20-8ae6-12ffdb12a6e9.jpg"
+      "avatar": "/uploads/avatars/17680d3d-a247-4785-ad48-5210257f4dc9.jpg"
     },
     {
       "id": "3",
-      "username": "user2",
+      "username": "doger2",
       "password": "$2b$12$OlQZbWko3fiD9hFWnjc2W.m0eCniGC8BXWkgKTPkruFYBlUke0AEa",
       "role": "user",
-      "avatar": null
+      "avatar": "/uploads/avatars/3384023e-30e4-4a12-aa6d-784fc269f21f.jpg"
     },
     {
       "username": "goofy_moose1",
@@ -39,62 +47,41 @@
       "collaborators": [],
       "created_at": "2026-07-15T10:30:00Z",
       "owner": 2,
-      "size": 4194304,
+      "size": 600846,
       "photos": [
         {
-          "id": 1,
-          "owner": 2,
+          "id": "56690ee8-a49f-49b7-ac7d-0dffd32279bc",
+          "owner": "2",
           "visibility": "public",
-          "added_at": "2026-07-15T10:35:00Z",
-          "size": 2097152,
+          "added_at": "2026-12-16T14:25:14.374Z",
+          "size": 557635,
           "format": "jpg",
-          "location": "https://picsum.photos/id/10/1200/800"
+          "location": "/uploads/photos/098393c5-3e18-4602-a2e3-d3b82472c0ba.jpg"
         },
         {
-          "id": 2,
-          "owner": 2,
+          "id": "eb3cc001-76da-40e6-8f7d-17097b8f418b",
+          "owner": "2",
           "visibility": "public",
-          "added_at": "2026-07-15T11:00:00Z",
-          "size": 2097152,
+          "added_at": "2026-12-16T14:25:14.401Z",
+          "size": 30383,
           "format": "jpg",
-          "location": "https://picsum.photos/id/15/1200/800"
-        }
-      ]
-    },
-    {
-      "id": "2",
-      "collection_id": "family-photos",
-      "description": "Private family memories.",
-      "visibility": "private",
-      "collaborators": [],
-      "created_at": "2026-08-10T14:00:00Z",
-      "owner": 2,
-      "size": 3145728,
-      "photos": [
-        {
-          "id": 3,
-          "owner": 2,
-          "visibility": "private",
-          "added_at": "2026-08-10T14:05:00Z",
-          "size": 1572864,
-          "format": "jpg",
-          "location": "https://picsum.photos/id/20/1200/800"
+          "location": "/uploads/photos/72726247-91ae-4fad-9841-f71403dda572.jpg"
         },
         {
-          "id": 4,
-          "owner": 2,
-          "visibility": "private",
-          "added_at": "2026-08-10T14:10:00Z",
-          "size": 1572864,
-          "format": "jpg",
-          "location": "https://picsum.photos/id/25/1200/800"
+          "id": "abebc10b-e9a5-44eb-b08f-56aaef1716f9",
+          "owner": "2",
+          "visibility": "public",
+          "added_at": "2026-12-16T14:25:33.918Z",
+          "size": 12828,
+          "format": "webp",
+          "location": "/uploads/photos/8829bdb9-a454-4e2a-aec2-fb441e514fde.webp"
         }
       ]
     },
     {
       "id": "3",
-      "collection_id": "team-project",
-      "description": "Shared photography collection.",
+      "collection_id": "Animal-Planet",
+      "description": "Shared photography collection of beautiful animals.",
       "visibility": "shared",
       "collaborators": [
         2,
@@ -102,34 +89,43 @@
       ],
       "created_at": "2026-09-01T09:00:00Z",
       "owner": 1,
-      "size": 5258258,
+      "size": 937747,
       "photos": [
         {
-          "id": 5,
-          "owner": 1,
+          "id": "a3f739af-975c-45df-9584-3c24b02e588b",
+          "owner": "3",
           "visibility": "shared",
-          "added_at": "2026-09-01T09:15:00Z",
-          "size": 3145728,
-          "format": "png",
-          "location": "https://picsum.photos/id/30/1200/800"
+          "added_at": "2026-12-16T14:15:44.226Z",
+          "size": 199752,
+          "format": "webp",
+          "location": "/uploads/photos/bb2d281e-162a-4796-b15c-0c5804d0afa5.webp"
         },
         {
-          "id": 6,
-          "owner": 3,
+          "id": "f5669968-f724-4725-a65f-ca28e2ffe64b",
+          "owner": "1",
           "visibility": "shared",
-          "added_at": "2026-09-02T12:00:00Z",
-          "size": 2097152,
+          "added_at": "2026-12-16T14:17:41.090Z",
+          "size": 51778,
           "format": "jpg",
-          "location": "https://picsum.photos/id/35/1200/800"
+          "location": "/uploads/photos/27abe505-f7e0-4082-975f-105c804c139a.jpg"
         },
         {
-          "id": "d2a4c441-3d1b-4d81-a5fb-c0f8195d5bc7",
+          "id": "3a2ff55e-f89e-434e-aa6a-2a8854807b6f",
           "owner": "2",
           "visibility": "shared",
-          "added_at": "2026-11-06T13:10:56.316Z",
-          "size": 15378,
+          "added_at": "2026-12-16T14:18:57.310Z",
+          "size": 232432,
           "format": "jpg",
-          "location": "/uploads/photos/32d0a61b-522e-4348-a84e-cb19ac09364d.jpg"
+          "location": "/uploads/photos/fc0b8247-a82e-4625-8b50-1d6ad46fdd93.jpg"
+        },
+        {
+          "id": "31f13ad8-47eb-4371-abed-a4121d7092a6",
+          "owner": "2",
+          "visibility": "shared",
+          "added_at": "2026-12-16T14:19:02.497Z",
+          "size": 453785,
+          "format": "jpg",
+          "location": "/uploads/photos/36b397ca-9aa5-4989-9ad1-1c575e6eb0f7.jpg"
         }
       ]
     },
@@ -141,82 +137,116 @@
       "collaborators": [],
       "created_at": "2026-10-05T08:30:00Z",
       "owner": 3,
-      "size": 6291456,
+      "size": 8098500,
       "photos": [
         {
-          "id": 7,
-          "owner": 3,
+          "id": "5c28e6f8-386f-4613-94ee-8de296db9ce1",
+          "owner": "3",
           "visibility": "public",
-          "added_at": "2026-10-05T08:35:00Z",
-          "size": 4194304,
+          "added_at": "2026-12-16T14:14:05.739Z",
+          "size": 40095,
           "format": "jpg",
-          "location": "https://picsum.photos/id/40/1200/800"
+          "location": "/uploads/photos/febba93a-c261-4402-9e1e-13bb575d89d7.jpg"
         },
         {
-          "id": 8,
-          "owner": 3,
+          "id": "e38cd32e-2f3c-4640-ae26-49364eed23e4",
+          "owner": "3",
           "visibility": "public",
-          "added_at": "2026-10-05T09:00:00Z",
-          "size": 2097152,
-          "format": "webp",
-          "location": "https://picsum.photos/id/45/1200/800"
+          "added_at": "2026-12-16T14:14:05.788Z",
+          "size": 7996162,
+          "format": "jpg",
+          "location": "/uploads/photos/1ba44e83-be7c-4bc4-8039-7d0a9e922d17.jpg"
+        },
+        {
+          "id": "2c60639c-f906-4c96-918d-4b8fac9e4f67",
+          "owner": "3",
+          "visibility": "public",
+          "added_at": "2026-12-16T14:14:05.900Z",
+          "size": 62243,
+          "format": "jpg",
+          "location": "/uploads/photos/2917c54d-affd-422c-80ea-73282000e768.jpg"
         }
       ]
     },
     {
-      "id": "5",
-      "collection_id": "weekend-trip",
-      "description": "Weekend trip photos shared with friends.",
-      "visibility": "shared",
-      "collaborators": [
-        3
-      ],
-      "created_at": "2026-10-20T16:00:00Z",
-      "owner": 2,
-      "size": 2621440,
-      "photos": [
-        {
-          "id": 9,
-          "owner": 2,
-          "visibility": "shared",
-          "added_at": "2026-10-20T16:10:00Z",
-          "size": 1572864,
-          "format": "jpg",
-          "location": "https://picsum.photos/id/50/1200/800"
-        },
-        {
-          "id": 10,
-          "owner": 3,
-          "visibility": "shared",
-          "added_at": "2026-10-20T17:00:00Z",
-          "size": 1048576,
-          "format": "jpg",
-          "location": "https://picsum.photos/id/55/1200/800"
-        }
-      ]
-    },
-    {
-      "collection_id": "My first album",
-      "description": "Memories of my cool summer 2026",
+      "collection_id": "Movie posters",
+      "description": "My moovie poster collection",
       "visibility": "shared",
       "collaborators": [
         "2"
       ],
       "created_at": "2026-11-06T13:23:11.627Z",
       "owner": "lNxOeesuHJc",
-      "size": 804254,
+      "size": 1187431,
       "photos": [
         {
-          "id": "46acb545-50db-4b86-bcf4-0b1a20b6399e",
+          "id": "b7f59452-dbc1-46a5-90ca-c9cd1f3b509a",
           "owner": "lNxOeesuHJc",
           "visibility": "shared",
-          "added_at": "2026-11-06T13:23:19.550Z",
-          "size": 804254,
-          "format": "png",
-          "location": "/uploads/photos/2d4c0272-7258-419d-a63c-e6d77ae7c89a.png"
+          "added_at": "2026-12-16T14:48:44.482Z",
+          "size": 153410,
+          "format": "jpg",
+          "location": "/uploads/photos/50e04839-b673-4959-85dc-e6623f648fdf.jpg"
+        },
+        {
+          "id": "b65e3dbe-a8a1-443d-950f-cee3a3f8c51e",
+          "owner": "lNxOeesuHJc",
+          "visibility": "shared",
+          "added_at": "2026-12-16T14:48:44.501Z",
+          "size": 65538,
+          "format": "jpg",
+          "location": "/uploads/photos/6140d60b-b761-4c1e-909b-dfa67b4484ab.jpg"
+        },
+        {
+          "id": "22b89c64-91f4-4351-998e-00fd860f1483",
+          "owner": "2",
+          "visibility": "shared",
+          "added_at": "2026-12-16T14:53:35.931Z",
+          "size": 321646,
+          "format": "jpg",
+          "location": "/uploads/photos/b164e9d4-64de-4607-8222-46fc132f6b5c.jpg"
+        },
+        {
+          "id": "8ca751d8-5089-485f-8277-ea2e4425802b",
+          "owner": "2",
+          "visibility": "shared",
+          "added_at": "2026-12-16T14:53:35.963Z",
+          "size": 646837,
+          "format": "jpg",
+          "location": "/uploads/photos/45906b46-f4a4-4e25-a66a-b7057c76ba0c.jpg"
         }
       ],
       "id": "YvTALUqi3I0"
+    },
+    {
+      "collection_id": "Food <3",
+      "description": "My favourite food",
+      "visibility": "private",
+      "collaborators": [],
+      "created_at": "2026-12-16T14:22:33.686Z",
+      "owner": "2",
+      "size": 892363,
+      "photos": [
+        {
+          "id": "6148979e-0a8f-466c-af51-4407ca27c5d1",
+          "owner": "2",
+          "visibility": "private",
+          "added_at": "2026-12-16T14:24:04.414Z",
+          "size": 706485,
+          "format": "jpg",
+          "location": "/uploads/photos/3160fc02-a917-4a6e-b7af-d8ca7c97e196.jpg"
+        },
+        {
+          "id": "e20e25dc-d8f5-4c66-95d7-85830d33b318",
+          "owner": "2",
+          "visibility": "private",
+          "added_at": "2026-12-16T14:24:04.446Z",
+          "size": 185878,
+          "format": "jpg",
+          "location": "/uploads/photos/f7efc8dd-4dce-4e9c-8ae6-ab506912ae6f.jpg"
+        }
+      ],
+      "id": "JSL5zTGKtMo"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
