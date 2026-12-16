@@ -23,7 +23,7 @@ Public user objects contain `id`, `username`, `avatar`, and `role`; password has
 
 | Method | Path | Request and access | Success |
 | --- | --- | --- | --- |
-| `GET` | `/api/albums` | Signed-in user; owned and collaborated shared albums | Album array |
+| `GET` | `/api/albums` | Signed-in user; owned albums, collaborated shared albums, and all public albums | Album array |
 | `POST` | `/api/albums` | JSON: `collection_id`, optional `description`, `visibility`, and, for shared albums, `collaboratorUsernames` or `collaborators` | `201` with album |
 | `GET` | `/api/albums/{id}` | Public album: anyone; otherwise owner or shared collaborator | Album object |
 | `PATCH` | `/api/albums/{id}` | Owner only; JSON: `collection_id` | Updated album |

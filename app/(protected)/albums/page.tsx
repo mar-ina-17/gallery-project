@@ -187,22 +187,8 @@ export default function Albums() {
     };
   }, []);
 
-  const myAlbums = useMemo(
-    () =>
-      albums.filter(
-        (album) =>
-          String(album.owner) === String(currentUserId) ||
-          (album.visibility === "shared" &&
-            Array.isArray(album.collaborators) &&
-            album.collaborators.some(
-              (id) => String(id) === String(currentUserId),
-            )),
-      ),
-    [albums, currentUserId],
-  );
-
   const filteredAlbums = useMemo(() => {
-    return myAlbums
+    return albums
       .filter((album) => {
         const matchesSearch =
           album.collection_id.toLowerCase().includes(search.toLowerCase()) ||
@@ -217,7 +203,7 @@ export default function Albums() {
         (a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
       );
-  }, [myAlbums, search, activeFilter]);
+  }, [albums, search, activeFilter]);
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -347,12 +333,12 @@ export default function Albums() {
     </div>
   );
 
-  const totalPhotos = myAlbums.reduce(
+  const totalPhotos = albums.reduce(
     (total, album) => total + album.photos.length,
     0,
   );
 
-  const totalSize = myAlbums.reduce((total, album) => total + album.size, 0);
+  const totalSize = albums.reduce((total, album) => total + album.size, 0);
 
   return (
     <main className="gallery-page">
@@ -392,7 +378,7 @@ export default function Albums() {
             </div>
             <div>
               <p className="gallery-stat-label">Total Albums</p>
-              <p className="gallery-stat-value">{myAlbums.length}</p>
+              <p className="gallery-stat-value">{albums.length}</p>
             </div>
           </div>
 
@@ -450,7 +436,7 @@ export default function Albums() {
           <div>
             <h2 className="gallery-section-title">
               {activeFilter === "all"
-                ? "Your Albums"
+                ? "Available Albums"
                 : `${filters.find((f) => f.value === activeFilter)?.label} Albums`}
             </h2>
             <p className="gallery-section-caption">
@@ -491,16 +477,16 @@ export default function Albums() {
             </div>
 
             <h3 className="text-xl font-semibold">
-              {myAlbums.length === 0 ? "No albums yet" : "No matching albums"}
+              {albums.length === 0 ? "No albums yet" : "No matching albums"}
             </h3>
 
             <p className="text-base-content/60 max-w-sm text-center">
-              {myAlbums.length === 0
+              {albums.length === 0
                 ? "Start creating your first album and keep all your favorite moments together."
                 : "Try adjusting your search or visibility filters."}
             </p>
 
-            {myAlbums.length === 0 && (
+            {albums.length === 0 && (
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}

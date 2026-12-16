@@ -2,6 +2,7 @@ import { Album } from "@/app/types";
 import { getCurrentUser } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
 import { enrichAlbum, isUserCollection } from "@/app/lib/album-details";
+import { canUserAccessAlbum } from "@/app/lib/album-access";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -33,11 +34,7 @@ export async function GET(request: NextRequest) {
       { status: 502 },
     );
   }
-  const albums = allAlbums.filter((album) =>
-    String(album.owner) === String(user.id) ||
-    (album.visibility === "shared" && Array.isArray(album.collaborators) &&
-      album.collaborators.some((id) => String(id) === String(user.id))),
-  );
+  const albums = allAlbums.filter((album) => canUserAccessAlbum(album, user.id));
 
   return NextResponse.json(albums.map((album) => enrichAlbum(album, users)));
 }

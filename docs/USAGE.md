@@ -14,7 +14,7 @@ From **Albums**, create an album with a name of 1–80 characters and an optiona
 | Public | Any signed-in user with the album URL | Owner |
 | Shared | Owner and selected collaborators | Owner and collaborators |
 
-Search albums by name or description and filter by visibility. The list contains albums you own and shared albums where you are a collaborator. Public albums owned by other people do not appear in your list; signed-in users can open their direct URL separately. Each album card and album page identifies the owner. Shared albums also list the users with whom the album is shared.
+Search albums by name or description and filter by visibility. **All Albums** contains albums you own, shared albums where you are a collaborator, and every public album. The **Public** filter shows all public albums. Private albums owned by other people and shared albums where you are not a collaborator remain hidden. Each album card and album page identifies the owner. Shared albums also list the users with whom the album is shared.
 
 When creating a shared album, search for collaborators by username and select them. If you own an album, open its actions menu and select **Rename Album** to change its name. Names must contain 1–80 characters. Collaborators can see the owner and shared-user list but cannot rename or delete the album. Deleting an owned album also deletes its photos.
 
