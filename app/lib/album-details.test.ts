@@ -78,4 +78,22 @@ describe("enrichAlbum", () => {
     assert.deepEqual(album, originalAlbum);
     assert.deepEqual(users, originalUsers);
   });
+
+  test("never exposes stale collaborators on a public or private album", () => {
+    const publicResult = enrichAlbum({ ...album, visibility: "public" }, users);
+    const privateResult = enrichAlbum({ ...album, visibility: "private" }, users);
+
+    assert.deepEqual(publicResult.collaboratorProfiles, []);
+    assert.deepEqual(privateResult.collaboratorProfiles, []);
+  });
+
+  test("handles an album whose collaborator list is missing", () => {
+    const malformedAlbum = { ...album } as Partial<Album>;
+    Reflect.deleteProperty(malformedAlbum, "collaborators");
+
+    const result = enrichAlbum(malformedAlbum as Album, users);
+
+    assert.deepEqual(result.collaboratorProfiles, []);
+    assert.equal(result.ownerProfile?.username, "owner");
+  });
 });

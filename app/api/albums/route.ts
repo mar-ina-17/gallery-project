@@ -1,7 +1,7 @@
-import { Album, User } from "@/app/types";
+import { Album } from "@/app/types";
 import { getCurrentUser } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
-import { enrichAlbum } from "@/app/lib/album-details";
+import { enrichAlbum, isUserCollection } from "@/app/lib/album-details";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -26,7 +26,13 @@ export async function GET(request: NextRequest) {
   }
 
   const allAlbums: Album[] = await response.json();
-  const users: User[] = await usersResponse.json();
+  const users: unknown = await usersResponse.json().catch(() => null);
+  if (!isUserCollection(users)) {
+    return NextResponse.json(
+      { error: "Failed to retrieve users" },
+      { status: 502 },
+    );
+  }
   const albums = allAlbums.filter((album) =>
     String(album.owner) === String(user.id) ||
     (album.visibility === "shared" && Array.isArray(album.collaborators) &&
@@ -66,7 +72,13 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
-    const users: User[] = await usersResponse.json();
+    const users: unknown = await usersResponse.json().catch(() => null);
+    if (!isUserCollection(users)) {
+      return NextResponse.json(
+        { error: "Could not verify collaborators" },
+        { status: 502 },
+      );
+    }
 
     let collaborators: (number | string)[] = [];
     if (visibility === "shared") {

@@ -124,6 +124,52 @@ describe("renameAlbum", () => {
     assert.deepEqual(await response.json(), { error: "Failed to retrieve users" });
   });
 
+  test("returns 502 without updating when the user collection is malformed", async () => {
+    let calls = 0;
+    const response = await renameAlbum(requestWithName("New name"), "album/1", {
+      getCurrentUser: async () => currentUser,
+      fetch: async () => {
+        calls += 1;
+        return calls === 1 ? jsonResponse(album) : jsonResponse({ users: [] });
+      },
+      dbUrl: "http://database",
+    });
+
+    assert.equal(response.status, 502);
+    assert.equal(calls, 2);
+    assert.deepEqual(await response.json(), { error: "Failed to retrieve users" });
+  });
+
+  test("returns JSON 502 when an upstream request rejects", async () => {
+    const response = await renameAlbum(requestWithName("New name"), "album/1", {
+      getCurrentUser: async () => currentUser,
+      fetch: async () => {
+        throw new Error("connection refused");
+      },
+      dbUrl: "http://database",
+    });
+
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), { error: "Failed to retrieve album" });
+  });
+
+  test("returns 404 when the album disappears during the rename write", async () => {
+    let calls = 0;
+    const response = await renameAlbum(requestWithName("New name"), "album/1", {
+      getCurrentUser: async () => currentUser,
+      fetch: async () => {
+        calls += 1;
+        if (calls === 1) return jsonResponse(album);
+        if (calls === 2) return jsonResponse(users);
+        return jsonResponse({}, 404);
+      },
+      dbUrl: "http://database",
+    });
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: "Album not found" });
+  });
+
   test("returns 502 when the rename write fails", async () => {
     let calls = 0;
     const response = await renameAlbum(requestWithName("New name"), "album/1", {

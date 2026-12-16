@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 
 import AlbumPhotos from "@/app/components/AlbumPhotos";
 import AlbumPeople from "@/app/components/AlbumPeople";
-import type { Album, User } from "@/app/types";
+import type { Album } from "@/app/types";
 import { getUserByToken } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
-import { enrichAlbum } from "@/app/lib/album-details";
+import { enrichAlbum, isUserCollection } from "@/app/lib/album-details";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -36,7 +36,10 @@ export default async function AlbumDetailsPage({
   }
 
   const rawAlbum: Album = await response.json();
-  const users: User[] = await usersResponse.json();
+  const users: unknown = await usersResponse.json();
+  if (!isUserCollection(users)) {
+    throw new Error("Failed to load album users");
+  }
   const album = enrichAlbum(rawAlbum, users);
   if (album.visibility !== "public" && String(album.owner) !== String(user.id) &&
       !(album.visibility === "shared" && Array.isArray(album.collaborators) && album.collaborators.some((collaborator) => String(collaborator) === String(user.id)))) {

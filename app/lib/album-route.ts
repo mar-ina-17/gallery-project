@@ -1,5 +1,5 @@
-import type { ActiveUser, Album, User } from "../types";
-import { enrichAlbum, validateAlbumName } from "./album-details";
+import type { ActiveUser, Album } from "../types";
+import { enrichAlbum, isUserCollection, validateAlbumName } from "./album-details";
 
 type Fetch = (
   input: string | URL | Request,
@@ -31,7 +31,12 @@ export async function renameAlbum(
   }
 
   const albumUrl = `${dependencies.dbUrl}/album/${encodeURIComponent(id)}`;
-  const albumResponse = await dependencies.fetch(albumUrl, { cache: "no-store" });
+  let albumResponse: Response;
+  try {
+    albumResponse = await dependencies.fetch(albumUrl, { cache: "no-store" });
+  } catch {
+    return Response.json({ error: "Failed to retrieve album" }, { status: 502 });
+  }
   if (albumResponse.status === 404) {
     return Response.json({ error: "Album not found" }, { status: 404 });
   }
@@ -39,28 +44,50 @@ export async function renameAlbum(
     return Response.json({ error: "Failed to retrieve album" }, { status: 502 });
   }
 
-  const album: Album = await albumResponse.json();
+  const album: Album | null = await albumResponse.json().catch(() => null);
+  if (!album || typeof album !== "object" || Array.isArray(album)) {
+    return Response.json({ error: "Failed to retrieve album" }, { status: 502 });
+  }
   if (String(album.owner) !== String(user.id)) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const usersResponse = await dependencies.fetch(`${dependencies.dbUrl}/users`, {
-    cache: "no-store",
-  });
+  let usersResponse: Response;
+  try {
+    usersResponse = await dependencies.fetch(`${dependencies.dbUrl}/users`, {
+      cache: "no-store",
+    });
+  } catch {
+    return Response.json({ error: "Failed to retrieve users" }, { status: 502 });
+  }
   if (!usersResponse.ok) {
     return Response.json({ error: "Failed to retrieve users" }, { status: 502 });
   }
-  const users: User[] = await usersResponse.json();
+  const users: unknown = await usersResponse.json().catch(() => null);
+  if (!isUserCollection(users)) {
+    return Response.json({ error: "Failed to retrieve users" }, { status: 502 });
+  }
 
-  const updateResponse = await dependencies.fetch(albumUrl, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ collection_id: validation.name }),
-  });
+  let updateResponse: Response;
+  try {
+    updateResponse = await dependencies.fetch(albumUrl, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collection_id: validation.name }),
+    });
+  } catch {
+    return Response.json({ error: "Failed to rename album" }, { status: 502 });
+  }
+  if (updateResponse.status === 404) {
+    return Response.json({ error: "Album not found" }, { status: 404 });
+  }
   if (!updateResponse.ok) {
     return Response.json({ error: "Failed to rename album" }, { status: 502 });
   }
 
-  const updatedAlbum: Album = await updateResponse.json();
+  const updatedAlbum: Album | null = await updateResponse.json().catch(() => null);
+  if (!updatedAlbum || typeof updatedAlbum !== "object" || Array.isArray(updatedAlbum)) {
+    return Response.json({ error: "Failed to rename album" }, { status: 502 });
+  }
   return Response.json(enrichAlbum(updatedAlbum, users));
 }

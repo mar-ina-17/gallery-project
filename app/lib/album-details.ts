@@ -21,14 +21,33 @@ function safeProfile(user: User): AlbumPerson {
   };
 }
 
+function isProfileUser(value: unknown): value is User {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const user = value as Partial<User>;
+  return (
+    (typeof user.id === "string" || typeof user.id === "number") &&
+    typeof user.username === "string" &&
+    (user.avatar === undefined || user.avatar === null || typeof user.avatar === "string")
+  );
+}
+
+export function isUserCollection(value: unknown): value is User[] {
+  return Array.isArray(value) && value.every(isProfileUser);
+}
+
 export function enrichAlbum(album: Album, users: User[]): AlbumDetails {
-  const owner = users.find((user) => String(user.id) === String(album.owner));
-  const collaboratorIds = new Set(album.collaborators.map(String));
+  const profileUsers = Array.isArray(users) ? users.filter(isProfileUser) : [];
+  const owner = profileUsers.find((user) => String(user.id) === String(album.owner));
+  const collaboratorIds = new Set(
+    album.visibility === "shared" && Array.isArray(album.collaborators)
+      ? album.collaborators.map(String)
+      : [],
+  );
 
   return {
     ...album,
     ownerProfile: owner ? safeProfile(owner) : null,
-    collaboratorProfiles: users
+    collaboratorProfiles: profileUsers
       .filter((user) => collaboratorIds.has(String(user.id)))
       .map(safeProfile),
   };
