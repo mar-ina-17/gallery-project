@@ -1,7 +1,9 @@
-import { Album } from "@/app/types";
+import { Album, User } from "@/app/types";
 import { getCurrentUser } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
 import { withAlbumLock } from "@/app/lib/album-lock";
+import { enrichAlbum } from "@/app/lib/album-details";
+import { renameAlbum } from "@/app/lib/album-route";
 import { backupPhotoFile, removePhotoFile, restorePhotoFile } from "@/app/lib/photo-files";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -26,15 +28,37 @@ export async function GET(
   }
 
   const album: Album = await response.json();
-  if (album.visibility === "public") return NextResponse.json(album);
-  const user = await getCurrentUser(request);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (String(album.owner) !== String(user.id) &&
-      !(album.visibility === "shared" && Array.isArray(album.collaborators) && album.collaborators.some((collaborator) => String(collaborator) === String(user.id)))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (album.visibility !== "public") {
+    const user = await getCurrentUser(request);
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (String(album.owner) !== String(user.id) &&
+        !(album.visibility === "shared" && Array.isArray(album.collaborators) && album.collaborators.some((collaborator) => String(collaborator) === String(user.id)))) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   }
 
-  return NextResponse.json(album);
+  const usersResponse = await fetch(`${DB_URL}/users`, { cache: "no-store" });
+  if (!usersResponse.ok) {
+    return NextResponse.json(
+      { error: "Failed to retrieve users" },
+      { status: 502 },
+    );
+  }
+  const users: User[] = await usersResponse.json();
+
+  return NextResponse.json(enrichAlbum(album, users));
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  return renameAlbum(request, id, {
+    getCurrentUser,
+    fetch,
+    dbUrl: DB_URL,
+  });
 }
 
 export async function DELETE(

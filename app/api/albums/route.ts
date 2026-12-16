@@ -1,14 +1,16 @@
 import { Album, User } from "@/app/types";
 import { getCurrentUser } from "@/app/lib/session";
 import { DB_URL } from "@/app/lib/db";
+import { enrichAlbum } from "@/app/lib/album-details";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser(request);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const response = await fetch(`${DB_URL}/album`, {
-    cache: "no-store",
-  });
+  const [response, usersResponse] = await Promise.all([
+    fetch(`${DB_URL}/album`, { cache: "no-store" }),
+    fetch(`${DB_URL}/users`, { cache: "no-store" }),
+  ]);
 
   if (!response.ok) {
     return NextResponse.json(
@@ -16,15 +18,22 @@ export async function GET(request: NextRequest) {
       { status: 502 },
     );
   }
+  if (!usersResponse.ok) {
+    return NextResponse.json(
+      { error: "Failed to retrieve users" },
+      { status: 502 },
+    );
+  }
 
   const allAlbums: Album[] = await response.json();
+  const users: User[] = await usersResponse.json();
   const albums = allAlbums.filter((album) =>
     String(album.owner) === String(user.id) ||
     (album.visibility === "shared" && Array.isArray(album.collaborators) &&
       album.collaborators.some((id) => String(id) === String(user.id))),
   );
 
-  return NextResponse.json(albums);
+  return NextResponse.json(albums.map((album) => enrichAlbum(album, users)));
 }
 
 export async function POST(request: NextRequest) {
@@ -50,6 +59,15 @@ export async function POST(request: NextRequest) {
     if (visibility !== "public" && visibility !== "private" && visibility !== "shared") {
       return NextResponse.json({ error: "Invalid visibility or collaborators" }, { status: 400 });
     }
+    const usersResponse = await fetch(`${DB_URL}/users`, { cache: "no-store" });
+    if (!usersResponse.ok) {
+      return NextResponse.json(
+        { error: "Could not verify collaborators" },
+        { status: 502 },
+      );
+    }
+    const users: User[] = await usersResponse.json();
+
     let collaborators: (number | string)[] = [];
     if (visibility === "shared") {
       if (input.collaborators !== undefined) {
@@ -65,9 +83,6 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: "Invalid collaborator usernames" }, { status: 400 });
         }
         const names = [...new Set((input.collaboratorUsernames as string[]).map((name) => name.trim()))];
-        const usersResponse = await fetch(`${DB_URL}/users`, { cache: "no-store" });
-        if (!usersResponse.ok) return NextResponse.json({ error: "Could not verify collaborators" }, { status: 502 });
-        const users: User[] = await usersResponse.json();
         const found = names.map((name) => users.find((person) => person.username === name));
         if (found.some((person) => !person)) {
           return NextResponse.json({ error: "One or more collaborator usernames were not found" }, { status: 400 });
@@ -105,7 +120,7 @@ export async function POST(request: NextRequest) {
 
     const createdAlbum: Album = await response.json();
 
-    return NextResponse.json(createdAlbum, { status: 201 });
+    return NextResponse.json(enrichAlbum(createdAlbum, users), { status: 201 });
   } catch {
     return NextResponse.json(
       { error: "Failed to create album" },
