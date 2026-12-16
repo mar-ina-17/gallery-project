@@ -5,6 +5,7 @@ import ConfirmDialog from "@/app/components/ui/ConfirmDialog";
 import AlbumPeople from "@/app/components/AlbumPeople";
 import { readApiError } from "@/app/lib/api-error";
 import { loadAlbums } from "@/app/lib/load-albums";
+import { requestAlbumRename } from "@/app/lib/rename-album";
 import type {
   AlbumDetails,
   CollaboratorOption,
@@ -20,6 +21,7 @@ import {
   ImageOff,
   Images,
   LockKeyhole,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -112,6 +114,9 @@ export default function Albums() {
     useState(false);
   const [searchingCollaborators, setSearchingCollaborators] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AlbumDetails | null>(null);
+  const [renameTarget, setRenameTarget] = useState<AlbumDetails | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const renameDialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{
     kind: "success" | "error";
@@ -126,6 +131,13 @@ export default function Albums() {
     if (createOpen && !dialog.open) dialog.showModal();
     if (!createOpen && dialog.open) dialog.close();
   }, [createOpen]);
+
+  useEffect(() => {
+    const dialog = renameDialogRef.current;
+    if (!dialog) return;
+    if (renameTarget && !dialog.open) dialog.showModal();
+    if (!renameTarget && dialog.open) dialog.close();
+  }, [renameTarget]);
 
   useEffect(() => {
     if (!toast) return;
@@ -283,6 +295,36 @@ export default function Albums() {
     }
   };
 
+  const handleRename = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (
+      !renameTarget ||
+      busy ||
+      String(renameTarget.owner) !== String(currentUserId)
+    )
+      return;
+
+    setBusy(true);
+    try {
+      const renamedAlbum = await requestAlbumRename(renameTarget.id, renameName);
+      setAlbums((previous) =>
+        previous.map((album) =>
+          String(album.id) === String(renamedAlbum.id) ? renamedAlbum : album,
+        ),
+      );
+      setRenameTarget(null);
+      setRenameName("");
+      setToast({ kind: "success", text: "Album renamed" });
+    } catch (cause) {
+      setToast({
+        kind: "error",
+        text: cause instanceof Error ? cause.message : "Could not rename album",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const toastView = toast && (
     <div className="fixed right-4 top-4 z-[200] w-[min(24rem,calc(100vw-2rem))]">
       <div
@@ -314,7 +356,7 @@ export default function Albums() {
 
   return (
     <main className="gallery-page">
-      {!createOpen && !deleteTarget && toastView}
+      {!createOpen && !deleteTarget && !renameTarget && toastView}
       <div className="gallery-container">
         {/* Header */}
         <header className="gallery-header">
@@ -555,16 +597,30 @@ export default function Albums() {
                           </li>
 
                           {String(album.owner) === String(currentUserId) && (
-                            <li>
-                              <button
-                                type="button"
-                                className="text-error"
-                                onClick={() => setDeleteTarget(album)}
-                              >
-                                <Trash2 size={15} />
-                                Delete Album
-                              </button>
-                            </li>
+                            <>
+                              <li>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRenameTarget(album);
+                                    setRenameName(album.collection_id);
+                                  }}
+                                >
+                                  <Pencil size={15} />
+                                  Rename Album
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  type="button"
+                                  className="text-error"
+                                  onClick={() => setDeleteTarget(album)}
+                                >
+                                  <Trash2 size={15} />
+                                  Delete Album
+                                </button>
+                              </li>
+                            </>
                           )}
                         </ul>
                       </div>
@@ -793,6 +849,89 @@ export default function Albums() {
           </form>
         </div>
         {createOpen && toastView}
+      </dialog>
+      <dialog
+        ref={renameDialogRef}
+        className="modal"
+        aria-labelledby="rename-album-title"
+        onClose={() => {
+          if (!busy) {
+            setRenameTarget(null);
+            setRenameName("");
+          }
+        }}
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+        }}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !busy) {
+            setRenameTarget(null);
+            setRenameName("");
+          }
+        }}
+      >
+        <div className="modal-box max-w-md border border-base-300 bg-base-100 shadow-2xl">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Pencil size={22} />
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-circle"
+              aria-label="Close dialog"
+              onClick={() => {
+                setRenameTarget(null);
+                setRenameName("");
+              }}
+              disabled={busy}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <h2 id="rename-album-title" className="mt-5 text-xl font-semibold">
+            Rename album
+          </h2>
+          <p className="mt-2 text-sm text-base-content/70">
+            Choose a new name for this album.
+          </p>
+          <form onSubmit={handleRename} className="mt-5">
+            <label className="fieldset">
+              <span className="fieldset-legend">Album name</span>
+              <input
+                className="input w-full"
+                value={renameName}
+                onChange={(event) => setRenameName(event.target.value)}
+                maxLength={80}
+                required
+                autoFocus
+              />
+            </label>
+            <div className="modal-action mt-7">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setRenameTarget(null);
+                  setRenameName("");
+                }}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={busy || !renameName.trim()}
+              >
+                {busy && (
+                  <span className="loading loading-spinner loading-sm" />
+                )}
+                Save name
+              </button>
+            </div>
+          </form>
+        </div>
+        {renameTarget && toastView}
       </dialog>
       <ConfirmDialog
         open={!!deleteTarget}

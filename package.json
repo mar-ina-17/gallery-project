@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --import tsx --test",
+    "test": "node --import tsx --test app/**/*.test.ts app/**/*.test.tsx",
     "lint": "eslint",
     "db": "json-server data/db.json --port 3001"
   },
