@@ -2,10 +2,12 @@
   "name": "gallery-project",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --test",
     "lint": "eslint",
     "db": "json-server data/db.json --port 3001"
   },

@@ -45,6 +45,17 @@ export type Album = {
   photos: Photo[];
 };
 
+export type AlbumPerson = {
+  id: number | string;
+  username: string;
+  avatar: string | null;
+};
+
+export type AlbumDetails = Album & {
+  ownerProfile: AlbumPerson | null;
+  collaboratorProfiles: AlbumPerson[];
+};
+
 export type AlbumPhoto = Photo & { album_id: number | string };
 
 export type VisibilityFilter = "all" | "public" | "private" | "shared";
