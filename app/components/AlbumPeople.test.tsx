@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { AlbumDetails } from "../types/index.ts";
-import AlbumPeople from "./AlbumPeople.tsx";
+import type { AlbumDetails } from "../types";
+import AlbumPeople from "./AlbumPeople";
 
 const sharedAlbum: AlbumDetails = {
   id: "album-1",

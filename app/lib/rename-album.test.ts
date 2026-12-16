@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 
-import type { AlbumDetails } from "../types/index.ts";
-import { requestAlbumRename } from "./rename-album.ts";
+import type { AlbumDetails } from "../types";
+import { requestAlbumRename } from "./rename-album";
 
 const originalFetch = globalThis.fetch;
 

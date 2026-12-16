@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { Album, User } from "../types/index.ts";
-import { enrichAlbum, validateAlbumName } from "./album-details.ts";
+import type { Album, User } from "../types";
+import { enrichAlbum, validateAlbumName } from "./album-details";
 
 const album: Album = {
   id: "album-1",

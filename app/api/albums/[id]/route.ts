@@ -55,7 +55,7 @@ export async function PATCH(
 ) {
   const { id } = await params;
   return renameAlbum(request, id, {
-    getCurrentUser,
+    getCurrentUser: (routeRequest) => getCurrentUser(routeRequest as NextRequest),
     fetch,
     dbUrl: DB_URL,
   });

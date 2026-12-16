@@ -1,4 +1,4 @@
-import type { Album, AlbumDetails, AlbumPerson, User } from "../types/index.ts";
+import type { Album, AlbumDetails, AlbumPerson, User } from "../types";
 
 const INVALID_ALBUM_NAME = "Album name must be between 1 and 80 characters";
 

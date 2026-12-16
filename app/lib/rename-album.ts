@@ -1,5 +1,5 @@
-import type { Album, AlbumDetails } from "../types/index.ts";
-import { readApiError } from "./api-error.ts";
+import type { Album, AlbumDetails } from "../types";
+import { readApiError } from "./api-error";
 
 export async function requestAlbumRename(
   albumId: Album["id"],

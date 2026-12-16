@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { ActiveUser, Album, User } from "../types/index.ts";
-import { renameAlbum } from "./album-route.ts";
+import type { ActiveUser, Album, User } from "../types";
+import { renameAlbum } from "./album-route";
 
 const currentUser: ActiveUser = { id: "owner-1", username: "owner" };
 const album: Album = {

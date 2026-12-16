@@ -1,5 +1,5 @@
-import type { ActiveUser, Album, User } from "../types/index.ts";
-import { enrichAlbum, validateAlbumName } from "./album-details.ts";
+import type { ActiveUser, Album, User } from "../types";
+import { enrichAlbum, validateAlbumName } from "./album-details";
 
 type Fetch = (
   input: string | URL | Request,
