@@ -20,6 +20,13 @@
       "expiresAt": "2026-12-23T16:48:45.676Z",
       "sessionVersion": null,
       "id": "78qu5GupxrY"
+    },
+    {
+      "userId": "2",
+      "tokenHash": "ae0418f02582433d0496bd5300e5d00f96299bc4d53fbd64ef93b53be44254c5",
+      "expiresAt": "2026-12-23T17:25:31.924Z",
+      "sessionVersion": "ffebffdf-20b2-41a0-88fb-a816b7c374db",
+      "id": "9oRPinvx1J0"
     }
   ],
   "users": [
@@ -152,7 +159,7 @@
       "collaborators": [],
       "created_at": "2026-10-05T08:30:00Z",
       "owner": 3,
-      "size": 8098500,
+      "size": 102338,
       "photos": [
         {
           "id": "5c28e6f8-386f-4613-94ee-8de296db9ce1",
@@ -162,15 +169,6 @@
           "size": 40095,
           "format": "jpg",
           "location": "/uploads/photos/febba93a-c261-4402-9e1e-13bb575d89d7.jpg"
-        },
-        {
-          "id": "e38cd32e-2f3c-4640-ae26-49364eed23e4",
-          "owner": "3",
-          "visibility": "public",
-          "added_at": "2026-12-16T14:14:05.788Z",
-          "size": 7996162,
-          "format": "jpg",
-          "location": "/uploads/photos/1ba44e83-be7c-4bc4-8039-7d0a9e922d17.jpg"
         },
         {
           "id": "2c60639c-f906-4c96-918d-4b8fac9e4f67",
